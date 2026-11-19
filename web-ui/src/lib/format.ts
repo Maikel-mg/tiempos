@@ -32,3 +32,11 @@ export function formatDurationShort(totalSeconds: number): string {
 export function formatSignedDuration(totalSeconds: number): string {
   return `${totalSeconds < 0 ? '−' : '+'}${formatDurationShort(Math.abs(totalSeconds))}`;
 }
+
+/** Duración como `H:MM` con las horas sin rellenar (`8:15`). */
+export function formatHM(totalSeconds: number): string {
+  const abs = Math.abs(totalSeconds);
+  const h = Math.floor(abs / 3600);
+  const m = Math.floor((abs % 3600) / 60);
+  return `${h}:${String(m).padStart(2, '0')}`;
+}
