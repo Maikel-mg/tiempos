@@ -87,7 +87,6 @@ export function MarcajesButton({
                 onApplyFix={onApplyFix}
                 onSplit={onSplit}
                 onAddManual={marcajes.addManual}
-                onUpdateManual={marcajes.updateManual}
                 onRemoveManual={marcajes.removeManual}
                 onToggleIgnored={marcajes.setIgnored}
                 onApplyAll={onApplyAll}

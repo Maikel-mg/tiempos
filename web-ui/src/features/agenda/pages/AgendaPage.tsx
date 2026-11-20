@@ -413,7 +413,6 @@ export function AgendaPage() {
         onSplit={split.handleSplitEntry}
         onApplyAll={applyMarcajesLote}
         onAddManual={marcajes.addManual}
-        onUpdateManual={marcajes.updateManual}
         onRemoveManual={marcajes.removeManual}
         onToggleIgnored={marcajes.setIgnored}
       />

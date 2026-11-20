@@ -8,7 +8,6 @@ import {
   readMarcajesCache,
   saveMarcajesLeidos,
   setMarcajesIgnorado,
-  updateMarcajeManual,
 } from '@/lib/storage/marcajesStorage';
 import type { MarcajeDiaRow } from '@/lib/storage/IndexedDBStorage';
 import { groupMarcajesByDay, type DayMarcajes, type Marcaje } from '../lib/marcajes';
@@ -32,7 +31,6 @@ export interface MarcajesPeriodo {
   /** Sin red o sin configuración: el cuadre sigue con la caché. */
   error: string | null;
   addManual: (day: string, time: string) => Promise<void>;
-  updateManual: (day: string, fromTime: string, toTime: string) => Promise<void>;
   removeManual: (day: string, time: string) => Promise<void>;
   setIgnored: (day: string, ignored: boolean) => Promise<void>;
 }
@@ -147,14 +145,6 @@ export function useMarcajesPeriodo(days: string[]): MarcajesPeriodo {
     [reloadAfterWrite],
   );
 
-  const updateManual = useCallback(
-    async (day: string, fromTime: string, toTime: string) => {
-      await updateMarcajeManual(day, fromTime, toTime);
-      await reloadAfterWrite();
-    },
-    [reloadAfterWrite],
-  );
-
   const removeManual = useCallback(
     async (day: string, time: string) => {
       await deleteMarcajeManual(day, time);
@@ -176,7 +166,6 @@ export function useMarcajesPeriodo(days: string[]): MarcajesPeriodo {
     isRefreshing: query.isFetching,
     error: query.error ? (query.error as Error).message : null,
     addManual,
-    updateManual,
     removeManual,
     setIgnored,
   };

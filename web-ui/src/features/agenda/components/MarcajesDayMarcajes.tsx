@@ -9,22 +9,17 @@ interface MarcajesDayMarcajesProps {
   day: string;
   info?: MarcajeDia;
   onAddManual: (day: string, time: string) => void;
-  onUpdateManual: (day: string, fromTime: string, toTime: string) => void;
   onRemoveManual: (day: string, time: string) => void;
 }
 
 /**
  * Los Marcajes del día: los de la intranet, en solo lectura, y los manuales, que
- * se distinguen y se pueden corregir y borrar. Solo se completa a mano lo que ya
- * pasó: el fichaje de hoy aún está por llegar.
+ * se distinguen y se pueden borrar. Un manual se corrige borrándolo y volviendo
+ * a darlo de alta: editar la hora en línea guardaba a cada tecla y se comía los
+ * números. Solo se completa a mano lo que ya pasó: el fichaje de hoy aún está
+ * por llegar.
  */
-export function MarcajesDayMarcajes({
-  day,
-  info,
-  onAddManual,
-  onUpdateManual,
-  onRemoveManual,
-}: MarcajesDayMarcajesProps) {
+export function MarcajesDayMarcajes({ day, info, onAddManual, onRemoveManual }: MarcajesDayMarcajesProps) {
   const puedeAnadir = day < todayKey();
   const [nuevaHora, setNuevaHora] = useState('');
 
@@ -35,28 +30,18 @@ export function MarcajesDayMarcajes({
           marcaje.manual ? (
             <span
               key={`${marcaje.time}-manual`}
-              className="inline-flex items-center gap-0.5 rounded border border-dashed border-primary/50 bg-primary/5 px-1 py-0.5"
               title="Marcaje añadido a mano"
+              className="inline-flex items-center gap-1 rounded border border-dashed border-primary/50 bg-primary/5 py-0.5 pl-1.5 pr-0.5 font-mono text-xs text-primary"
             >
-              <input
-                type="time"
-                value={marcaje.time}
-                aria-label={`Hora del marcaje manual de las ${marcaje.time}`}
-                onChange={(event) => {
-                  if (event.target.value) onUpdateManual(day, marcaje.time, event.target.value);
-                }}
-                // El reloj nativo del input se come el ancho y sobra: el chip ya dice que es manual.
-                className="w-[58px] bg-transparent font-mono text-xs text-primary [&::-webkit-calendar-picker-indicator]:hidden"
-              />
-              <span className="text-[8px] font-semibold uppercase tracking-tight text-primary">manual</span>
+              {marcaje.time}
               <button
                 type="button"
                 aria-label={`Borrar marcaje manual de las ${marcaje.time}`}
                 title="Borrar marcaje manual"
                 onClick={() => onRemoveManual(day, marcaje.time)}
-                className="rounded p-0.5 text-primary/70 transition hover:bg-primary/10 hover:text-primary"
+                className="rounded p-0.5 text-primary/70 transition hover:bg-primary/15 hover:text-primary"
               >
-                <X className="h-2.5 w-2.5" />
+                <X className="h-3 w-3" />
               </button>
             </span>
           ) : (

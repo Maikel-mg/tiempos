@@ -69,7 +69,6 @@ function periodoVacio(): MarcajesPeriodo {
     isRefreshing: false,
     error: null,
     addManual: vi.fn(),
-    updateManual: vi.fn(),
     removeManual: vi.fn(),
     setIgnored: vi.fn(),
   };
