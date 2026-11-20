@@ -60,4 +60,9 @@ export interface PlanViewProps {
    * se pinta exactamente como siempre.
    */
   cuadresPorDia?: Map<string, DayCuadre>;
+  /**
+   * Acceso a los marcajes del día desde la cabecera. Sin slot, la cabecera se
+   * pinta exactamente como siempre.
+   */
+  dayMarcajesSlot?: (day: string) => React.ReactNode;
 }

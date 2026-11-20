@@ -19,6 +19,8 @@ interface CalendarDayColumnProps {
   axis: HourAxis;
   /** Resumen de cuadre del día, si tiene marcajes evaluables. */
   cuadre?: DayCuadre;
+  /** Acceso a los marcajes del día, en la cabecera. */
+  dayMarcajesSlot?: (day: string) => React.ReactNode;
   timerEntryId?: string;
   activeEntryId?: string;
   actions?: EntryActions;
@@ -35,6 +37,7 @@ export function CalendarDayColumn({
   entries,
   axis,
   cuadre,
+  dayMarcajesSlot,
   timerEntryId,
   activeEntryId,
   actions,
@@ -65,6 +68,7 @@ export function CalendarDayColumn({
             {formatDurationShort(totalSeconds(dayEntries))}
           </span>
         </button>
+        {dayMarcajesSlot?.(day)}
         <button
           onClick={() => onAddAfterDay?.(day)}
           title="Añadir Registro de tiempo"

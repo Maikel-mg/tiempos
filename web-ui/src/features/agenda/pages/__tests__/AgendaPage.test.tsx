@@ -832,6 +832,52 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
     expect(screen.queryAllByLabelText('descuadrado con marcajes')).toHaveLength(0);
   });
 
+  it('abre los marcajes del día desde la cabecera, sin abrir el popup de período', async () => {
+    mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
+    mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });
+
+    renderPage();
+    await userEvent.click(screen.getByLabelText('Período anterior'));
+    await userEvent.click(screen.getByLabelText(/1 Registro fuera de su fichaje: abrir los marcajes de 2026-06-09/));
+
+    const globo = await screen.findByRole('dialog', { name: /Marcajes de/ });
+    expect(globo.textContent).toContain('6h 55m marcadas');
+    expect(globo.textContent).toContain('6h 30m registradas');
+
+    await userEvent.click(screen.getByRole('button', { name: /Ampliar inicio a 06:35/ }));
+    expect(vi.mocked(useTimeEntries).mock.results[0].value.updateEntry).toHaveBeenCalledWith('a', {
+      startTime: '06:35',
+    });
+  });
+
+  it('el mismo icono que abre los marcajes del día los cierra', async () => {
+    mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
+    mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });
+
+    renderPage();
+    await userEvent.click(screen.getByLabelText('Período anterior'));
+    const icono = screen.getByLabelText(/abrir los marcajes de 2026-06-09/);
+
+    await userEvent.click(icono);
+    expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
+    expect(icono).toHaveAttribute('aria-expanded', 'true');
+
+    await userEvent.click(icono);
+    expect(screen.queryByRole('dialog', { name: /Marcajes de/ })).not.toBeInTheDocument();
+  });
+
+  it('la cabecera del Calendario lleva el mismo acceso a los marcajes del día', async () => {
+    mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
+    mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });
+
+    renderPage();
+    await userEvent.click(screen.getByLabelText('Período anterior'));
+    await userEvent.click(screen.getByRole('tab', { name: 'Calendario' }));
+    await userEvent.click(screen.getByLabelText(/abrir los marcajes de 2026-06-09/));
+
+    expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
+  });
+
   it('el ajuste del popup se aplica con el horario exacto y la duración la recalcula el servicio', async () => {
     mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
     mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });

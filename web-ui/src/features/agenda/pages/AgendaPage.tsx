@@ -15,6 +15,8 @@ import { AgendaView } from '../components/AgendaView';
 import { CalendarView } from '../components/CalendarView';
 import { InlineComposer } from '../components/InlineComposer';
 import { MarcajesButton } from '../components/MarcajesButton';
+import { MarcajesDayIcon } from '../components/MarcajesDayIcon';
+import { MarcajesDayPopover } from '../components/MarcajesDayPopover';
 import type { ComposerSlot, EntryDraft } from '../types';
 import { TimelineView } from '../components/TimelineView';
 import { useAgendaPreferences } from '../hooks/useAgendaPreferences';
@@ -61,6 +63,8 @@ export function AgendaPage() {
   const [cursor, setCursor] = useState(() => toWorkday(todayKey()));
   const [composer, setComposer] = useState<ComposerSlot | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
+  /** Día cuyos marcajes están abiertos, si hay alguno. */
+  const [marcajesDay, setMarcajesDay] = useState<string | null>(null);
   const { view, setView, mode, setMode } = useAgendaPreferences();
 
   const days = useMemo(() => visibleDays(mode, cursor), [mode, cursor]);
@@ -269,6 +273,21 @@ export function AgendaPage() {
   const step = (direction: 1 | -1) =>
     setCursor((current) => (mode === 'day' ? nextWorkday(current, direction) : addDays(current, direction * 7)));
 
+  // El icono de la cabecera de cada día abre sus marcajes; el mismo icono los cierra.
+  const toggleMarcajesDay = useCallback(
+    (day: string) => setMarcajesDay((current) => (current === day ? null : day)),
+    [],
+  );
+  const closeMarcajesDay = useCallback(() => setMarcajesDay(null), []);
+  const dayMarcajesSlot = (day: string) => (
+    <MarcajesDayIcon
+      day={day}
+      cuadre={cuadresPorDia.get(day)}
+      open={marcajesDay === day}
+      onToggle={toggleMarcajesDay}
+    />
+  );
+
   return (
     <main className="w-full">
       <div className="sticky top-0 z-40 border-b border-border/50 bg-background backdrop-blur-sm">
@@ -331,6 +350,7 @@ export function AgendaPage() {
             mode={mode}
             workdayStart={workdayStart}
             cuadresPorDia={cuadresPorDia}
+            dayMarcajesSlot={dayMarcajesSlot}
             timerEntryId={liveTimerEntry?.id}
             activeEntryId={activeEntryId}
             actions={actions}
@@ -349,6 +369,7 @@ export function AgendaPage() {
             mode={mode}
             workdayStart={workdayStart}
             cuadresPorDia={cuadresPorDia}
+            dayMarcajesSlot={dayMarcajesSlot}
             timerEntryId={liveTimerEntry?.id}
             activeEntryId={activeEntryId}
             actions={actions}
@@ -369,6 +390,7 @@ export function AgendaPage() {
             activeEntryId={activeEntryId}
             workdayStart={workdayStart}
             cuadresPorDia={cuadresPorDia}
+            dayMarcajesSlot={dayMarcajesSlot}
             actions={actions}
             onAdd={(day, startTime) => openComposer(day, startTime)}
             onPickDay={(day) => {
@@ -380,6 +402,21 @@ export function AgendaPage() {
       </div>
 
       <AgendaShortcutsDialog open={shortcutsOpen} onOpenChange={setShortcutsOpen} />
+
+      <MarcajesDayPopover
+        day={marcajesDay}
+        info={marcajesDay ? marcajes.byDay.get(marcajesDay) : undefined}
+        cuadre={marcajesDay ? cuadresPorDia.get(marcajesDay) : undefined}
+        entries={visibleEntries.filter((entry) => entry.date === marcajesDay)}
+        onClose={closeMarcajesDay}
+        onApplyFix={applyMarcajeFix}
+        onSplit={split.handleSplitEntry}
+        onApplyAll={applyMarcajesLote}
+        onAddManual={marcajes.addManual}
+        onUpdateManual={marcajes.updateManual}
+        onRemoveManual={marcajes.removeManual}
+        onToggleIgnored={marcajes.setIgnored}
+      />
 
       <SplitEntryDialog
         open={split.splittingEntry !== null}

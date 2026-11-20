@@ -30,6 +30,7 @@ export function AgendaView({
   days,
   mode,
   cuadresPorDia,
+  dayMarcajesSlot,
   timerEntryId,
   activeEntryId,
   actions,
@@ -71,6 +72,9 @@ export function AgendaView({
                 )}
                 <span className="ml-2 align-middle">
                   <DayCuadreMark cuadre={cuadresPorDia?.get(day)} />
+                </span>
+                <span className="ml-1 align-middle">
+                  {dayMarcajesSlot?.(day)}
                 </span>
               </h3>
               <div className="flex items-baseline gap-2">

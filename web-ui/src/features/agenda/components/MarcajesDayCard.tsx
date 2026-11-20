@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Info } from 'lucide-react';
+import { Info, X } from 'lucide-react';
 import { formatDurationShort } from '@/lib/format';
 import type { TimeEntry } from '@/features/time-tracker/types';
 import type { MarcajeDia } from '../hooks/useMarcajesPeriodo';
@@ -29,6 +29,8 @@ interface MarcajesDayCardProps {
   onToggleIgnored: (day: string, ignored: boolean) => Promise<void>;
   /** Aplica de una vez los ajustes simples del día, en orden de hora. */
   onApplyAll: (fixes: MarcajeFix[]) => Promise<{ applied: number; blocked?: string }>;
+  /** Cierra el día. Sin cerrar, no se pinta la ✕ (el popup de período ya la trae). */
+  onClose?: () => void;
 }
 
 /**
@@ -49,6 +51,7 @@ export function MarcajesDayCard({
   onRemoveManual,
   onToggleIgnored,
   onApplyAll,
+  onClose,
 }: MarcajesDayCardProps) {
   const [error, setError] = useState<string | null>(null);
 
@@ -96,6 +99,16 @@ export function MarcajesDayCard({
             title="Excluir este día del cuadre"
           >
             {info?.ignored ? 'Dejar de ignorar' : 'Ignorar este día'}
+          </button>
+        )}
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar los marcajes del día"
+            className="rounded p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+          >
+            <X className="h-3.5 w-3.5" />
           </button>
         )}
       </div>

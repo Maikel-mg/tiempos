@@ -35,7 +35,7 @@ interface TimelineViewProps extends PlanViewProps {
  * esa Tarea ese día. La fila de totales cierra la vista en ambos modos con lo
  * registrado y el balance frente al objetivo del día.
  */
-export function TimelineView({ entries, days, mode, workdayStart, cuadresPorDia, ...laneProps }: TimelineViewProps) {
+export function TimelineView({ entries, days, mode, workdayStart, cuadresPorDia, dayMarcajesSlot, ...laneProps }: TimelineViewProps) {
   const lanes = taskLanes(entries);
   const axis = useHourAxis(entries, workdayStart);
   const today = todayKey();
@@ -75,22 +75,28 @@ export function TimelineView({ entries, days, mode, workdayStart, cuadresPorDia,
           <span className="inline-flex items-center gap-1.5">
             Tarea
             {mode === 'day' && <DayCuadreMark cuadre={cuadresPorDia?.get(days[0])} compact />}
+            {mode === 'day' && dayMarcajesSlot?.(days[0])}
           </span>
         </div>
         <div className="relative h-7 flex-1">
           {mode === 'week'
             ? days.map((day, index) => (
-                <button
+                <span
                   key={day}
-                  onClick={() => laneProps.onPickDay?.(day)}
-                  className={`absolute top-1 -translate-x-1/2 text-[10px] capitalize hover:underline ${
-                    day === today ? 'font-semibold text-primary' : 'text-muted-foreground'
-                  }`}
+                  className="absolute top-1 flex -translate-x-1/2 items-center gap-1"
                   style={{ left: `${((index + 0.5) / days.length) * 100}%` }}
                 >
-                  {formatDayShort(day)}
-                  <DayCuadreMark cuadre={cuadresPorDia?.get(day)} compact />
-                </button>
+                  <button
+                    onClick={() => laneProps.onPickDay?.(day)}
+                    className={`text-[10px] capitalize hover:underline ${
+                      day === today ? 'font-semibold text-primary' : 'text-muted-foreground'
+                    }`}
+                  >
+                    {formatDayShort(day)}
+                    <DayCuadreMark cuadre={cuadresPorDia?.get(day)} compact />
+                  </button>
+                  {dayMarcajesSlot?.(day)}
+                </span>
               ))
             : axis.hours.map((hour) => (
                 <span
