@@ -35,7 +35,7 @@ export function MarcajesDayMarcajes({
           marcaje.manual ? (
             <span
               key={`${marcaje.time}-manual`}
-              className="inline-flex items-center gap-1 rounded border border-dashed border-primary/50 bg-primary/5 px-1.5 py-0.5"
+              className="inline-flex items-center gap-0.5 rounded border border-dashed border-primary/50 bg-primary/5 px-1 py-0.5"
               title="Marcaje añadido a mano"
             >
               <input
@@ -45,9 +45,10 @@ export function MarcajesDayMarcajes({
                 onChange={(event) => {
                   if (event.target.value) onUpdateManual(day, marcaje.time, event.target.value);
                 }}
-                className="w-[84px] bg-transparent font-mono text-xs text-primary"
+                // El reloj nativo del input se come el ancho y sobra: el chip ya dice que es manual.
+                className="w-[58px] bg-transparent font-mono text-xs text-primary [&::-webkit-calendar-picker-indicator]:hidden"
               />
-              <span className="text-[9px] font-semibold uppercase tracking-wide text-primary">manual</span>
+              <span className="text-[8px] font-semibold uppercase tracking-tight text-primary">manual</span>
               <button
                 type="button"
                 aria-label={`Borrar marcaje manual de las ${marcaje.time}`}
@@ -55,7 +56,7 @@ export function MarcajesDayMarcajes({
                 onClick={() => onRemoveManual(day, marcaje.time)}
                 className="rounded p-0.5 text-primary/70 transition hover:bg-primary/10 hover:text-primary"
               >
-                <X className="h-3 w-3" />
+                <X className="h-2.5 w-2.5" />
               </button>
             </span>
           ) : (
