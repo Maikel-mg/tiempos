@@ -20,6 +20,7 @@ interface MarcajesDayPopoverProps {
   onSplit?: (entry: TimeEntry) => void;
   onApplyAll: (fixes: MarcajeFix[]) => Promise<{ applied: number; blocked?: string }>;
   onAddManual: (day: string, time: string) => Promise<void>;
+  onUpdateManual: (day: string, fromTime: string, toTime: string) => Promise<void>;
   onRemoveManual: (day: string, time: string) => Promise<void>;
   onToggleIgnored: (day: string, ignored: boolean) => Promise<void>;
 }

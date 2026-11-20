@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MarcajesButton } from '../MarcajesButton';
 import { cuadrarDia } from '../../lib/cuadre';
@@ -55,6 +55,7 @@ async function openPopup({
   const grupо = groupMarcajesByDay(marcajesDelDia)[0];
   const acciones = {
     addManual: vi.fn(async () => undefined),
+    updateManual: vi.fn(async () => undefined),
     removeManual: vi.fn(async () => undefined),
     setIgnored: vi.fn(async () => undefined),
   };
@@ -212,24 +213,69 @@ describe('popup de marcajes — marcajes manuales', () => {
     expect(screen.queryByLabelText(`Nueva hora fichada el ${DAY}`)).not.toBeInTheDocument();
   });
 
-  it('un marcaje manual se borra y se vuelve a crear: no se edita en línea', async () => {
-    const { removeManual, addManual } = await openPopup({
+  it('distingue el marcaje manual sin etiqueta y deja borrarlo', async () => {
+    const { removeManual } = await openPopup({
       times: ['06:35', '14:17'],
       entries: [entry('a', '06:35', '14:17')],
       manualTimes: ['16:13'],
     });
 
-    // Sin etiqueta ni input: el fondo y la ✕ ya dicen que es manual y corregible.
+    // El borde discontinuo y el fondo ya dicen que es manual: sin etiqueta.
     expect(screen.queryByText('manual')).not.toBeInTheDocument();
-    expect(screen.queryByLabelText('Hora del marcaje manual de las 16:13')).not.toBeInTheDocument();
     expect(screen.getByTitle('Marcaje añadido a mano')).toHaveTextContent('16:13');
 
     await userEvent.click(screen.getByRole('button', { name: /Borrar marcaje manual de las 16:13/ }));
     expect(removeManual).toHaveBeenCalledWith(DAY, '16:13');
+  });
 
-    await userEvent.type(screen.getByLabelText(`Nueva hora fichada el ${DAY}`), '16:20');
-    await userEvent.click(screen.getByRole('button', { name: /Añadir marcaje/ }));
-    expect(addManual).toHaveBeenCalledWith(DAY, '16:20');
+  it('corrige un marcaje manual y solo guarda al salir del campo', async () => {
+    const { updateManual } = await openPopup({
+      times: ['06:35', '14:17'],
+      entries: [entry('a', '06:35', '14:17')],
+      manualTimes: ['16:13'],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /Corregir el marcaje manual de las 16:13/ }));
+    const campo = screen.getByLabelText('Nueva hora del marcaje manual de las 16:13');
+
+    // Escribir no guarda: el borrador vive en el campo hasta que se sale.
+    fireEvent.change(campo, { target: { value: '1' } });
+    fireEvent.change(campo, { target: { value: '16:20' } });
+    expect(updateManual).not.toHaveBeenCalled();
+
+    fireEvent.blur(campo);
+    expect(updateManual).toHaveBeenCalledTimes(1);
+    expect(updateManual).toHaveBeenCalledWith(DAY, '16:13', '16:20');
+  });
+
+  it('guarda también con Enter', async () => {
+    const { updateManual } = await openPopup({
+      times: ['06:35', '14:17'],
+      entries: [entry('a', '06:35', '14:17')],
+      manualTimes: ['16:13'],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /Corregir el marcaje manual de las 16:13/ }));
+    const campo = screen.getByLabelText('Nueva hora del marcaje manual de las 16:13');
+    fireEvent.change(campo, { target: { value: '16:20' } });
+    fireEvent.keyDown(campo, { key: 'Enter' });
+
+    expect(updateManual).toHaveBeenCalledTimes(1);
+    expect(updateManual).toHaveBeenCalledWith(DAY, '16:13', '16:20');
+    expect(screen.getByTitle('Marcaje añadido a mano')).toHaveTextContent('16:13');
+  });
+
+  it('no guarda si la hora no ha cambiado', async () => {
+    const { updateManual } = await openPopup({
+      times: ['06:35', '14:17'],
+      entries: [entry('a', '06:35', '14:17')],
+      manualTimes: ['16:13'],
+    });
+
+    await userEvent.click(screen.getByRole('button', { name: /Corregir el marcaje manual de las 16:13/ }));
+    fireEvent.blur(screen.getByLabelText('Nueva hora del marcaje manual de las 16:13'));
+
+    expect(updateManual).not.toHaveBeenCalled();
   });
 
   it('un marcaje de la intranet no ofrece corregir ni borrar', async () => {

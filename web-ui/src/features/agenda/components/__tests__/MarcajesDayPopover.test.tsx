@@ -49,6 +49,7 @@ function renderPopover({
     onSplit: vi.fn(),
     onApplyAll: vi.fn(async () => ({ applied: 0 })),
     onAddManual: vi.fn(async () => undefined),
+    onUpdateManual: vi.fn(async () => undefined),
     onRemoveManual: vi.fn(async () => undefined),
     onToggleIgnored: vi.fn(async () => undefined),
   };
@@ -77,6 +78,7 @@ describe('MarcajesDayPopover — el día abierto junto a su icono', () => {
         onApplyFix={vi.fn(async () => null)}
         onApplyAll={vi.fn(async () => ({ applied: 0 }))}
         onAddManual={vi.fn(async () => undefined)}
+        onUpdateManual={vi.fn(async () => undefined)}
         onRemoveManual={vi.fn(async () => undefined)}
         onToggleIgnored={vi.fn(async () => undefined)}
       />,

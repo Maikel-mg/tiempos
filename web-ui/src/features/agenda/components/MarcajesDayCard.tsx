@@ -23,6 +23,7 @@ interface MarcajesDayCardProps {
   /** Abre Dividir sobre un Registro que cruza dos franjas. */
   onSplit?: (entry: TimeEntry) => void;
   onAddManual: (day: string, time: string) => Promise<void>;
+  onUpdateManual: (day: string, fromTime: string, toTime: string) => Promise<void>;
   onRemoveManual: (day: string, time: string) => Promise<void>;
   /** Excluye el día del cuadre, o deshace la exclusión. */
   onToggleIgnored: (day: string, ignored: boolean) => Promise<void>;
@@ -46,6 +47,7 @@ export function MarcajesDayCard({
   onApplyFix,
   onSplit,
   onAddManual,
+  onUpdateManual,
   onRemoveManual,
   onToggleIgnored,
   onApplyAll,
@@ -116,6 +118,7 @@ export function MarcajesDayCard({
         day={day}
         info={info}
         onAddManual={(dia, hora) => sinRomper(() => onAddManual(dia, hora))}
+        onUpdateManual={(dia, desde, hasta) => sinRomper(() => onUpdateManual(dia, desde, hasta))}
         onRemoveManual={(dia, hora) => sinRomper(() => onRemoveManual(dia, hora))}
       />
 
