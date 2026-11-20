@@ -45,7 +45,7 @@ export function MarcajesDayMarcajes({
                 onChange={(event) => {
                   if (event.target.value) onUpdateManual(day, marcaje.time, event.target.value);
                 }}
-                className="w-[70px] bg-transparent font-mono text-xs text-primary"
+                className="w-[84px] bg-transparent font-mono text-xs text-primary"
               />
               <span className="text-[9px] font-semibold uppercase tracking-wide text-primary">manual</span>
               <button
@@ -85,7 +85,7 @@ export function MarcajesDayMarcajes({
             value={nuevaHora}
             onChange={(event) => setNuevaHora(event.target.value)}
             aria-label={`Nueva hora fichada el ${day}`}
-            className="h-7 w-[104px] py-0 text-xs"
+            className="h-7 w-[110px] py-0 text-xs"
           />
           <Button type="submit" variant="outline" size="sm" className="h-7 text-xs" disabled={!nuevaHora}>
             <Plus className="mr-1 h-3 w-3" />

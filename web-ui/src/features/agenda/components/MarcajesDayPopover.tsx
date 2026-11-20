@@ -6,7 +6,7 @@ import type { TimeEntry } from '@/features/time-tracker/types';
 import { MarcajesDayCard } from './MarcajesDayCard';
 
 /** Ancho del globo y alto de referencia para decidir si cabe debajo del icono. */
-const POPOVER_WIDTH = 360;
+const POPOVER_WIDTH = 420;
 const POPOVER_HEIGHT = 460;
 
 interface MarcajesDayPopoverProps {
@@ -89,7 +89,7 @@ export function MarcajesDayPopover({ day, onClose, ...cardProps }: MarcajesDayPo
       role="dialog"
       aria-label={`Marcajes de ${formatDayLong(day)}`}
       tabIndex={-1}
-      className="fixed z-50 max-h-[80vh] w-[360px] overflow-y-auto rounded-xl border bg-card shadow-2xl outline-none"
+      className="fixed z-50 max-h-[80vh] w-[420px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border bg-card shadow-2xl outline-none"
       style={posicion ?? { top: 96, left: 12 }}
     >
       <MarcajesDayCard day={day} onClose={onClose} {...cardProps} />

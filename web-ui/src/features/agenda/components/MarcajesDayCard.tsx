@@ -76,41 +76,42 @@ export function MarcajesDayCard({
         </span>
       </header>
 
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-[10px]">
         {info?.stale && (
-          <span className="rounded bg-amber-500/10 px-1.5 py-0.5 text-[10px] font-medium text-amber-600 dark:text-amber-400">
+          <span className="rounded bg-amber-500/10 px-1.5 py-0.5 font-medium text-amber-600 dark:text-amber-400">
             dato viejo
           </span>
         )}
-        {cuadre && (
-          <span className="text-[10px] font-medium text-muted-foreground">{DAY_CUADRE_LABEL[cuadre.status]}</span>
-        )}
+        {cuadre && <span className="font-medium text-muted-foreground">{DAY_CUADRE_LABEL[cuadre.status]}</span>}
         <span
-          className={`ml-auto font-mono text-xs font-medium ${delta === 0 ? 'text-muted-foreground' : 'text-primary'}`}
+          className={`font-mono text-xs font-medium ${delta === 0 ? 'text-muted-foreground' : 'text-primary'}`}
           title="Marcadas − registradas"
         >
           {formatMarcajesDelta(delta)}
         </span>
-        {day !== todayKey() && (info?.marcajes.length ?? 0) > 0 && (
-          <button
-            type="button"
-            onClick={() => sinRomper(() => onToggleIgnored(day, !info?.ignored))}
-            className="rounded px-1.5 py-0.5 text-[10px] font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
-            title="Excluir este día del cuadre"
-          >
-            {info?.ignored ? 'Dejar de ignorar' : 'Ignorar este día'}
-          </button>
-        )}
-        {onClose && (
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Cerrar los marcajes del día"
-            className="rounded p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          >
-            <X className="h-3.5 w-3.5" />
-          </button>
-        )}
+
+        <span className="ml-auto flex items-center gap-1">
+          {day !== todayKey() && (info?.marcajes.length ?? 0) > 0 && (
+            <button
+              type="button"
+              onClick={() => sinRomper(() => onToggleIgnored(day, !info?.ignored))}
+              className="whitespace-nowrap rounded px-1.5 py-0.5 font-medium text-muted-foreground transition hover:bg-muted hover:text-foreground"
+              title="Excluir este día del cuadre"
+            >
+              {info?.ignored ? 'Dejar de ignorar' : 'Ignorar este día'}
+            </button>
+          )}
+          {onClose && (
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Cerrar los marcajes del día"
+              className="rounded p-1 text-muted-foreground transition hover:bg-muted hover:text-foreground"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          )}
+        </span>
       </div>
 
       <MarcajesDayMarcajes
