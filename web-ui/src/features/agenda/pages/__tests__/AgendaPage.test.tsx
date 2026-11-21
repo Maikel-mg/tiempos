@@ -838,7 +838,7 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
 
     renderPage();
     await userEvent.click(screen.getByLabelText('Período anterior'));
-    await userEvent.click(screen.getByLabelText(/1 Registro fuera de su fichaje: abrir los marcajes de 2026-06-09/));
+    await userEvent.click(screen.getByLabelText(/1 Registro fuera de su franja fichada: abrir los marcajes de 2026-06-09/));
 
     const globo = await screen.findByRole('dialog', { name: /Marcajes de/ });
     expect(globo.textContent).toContain('6h 55m marcadas');

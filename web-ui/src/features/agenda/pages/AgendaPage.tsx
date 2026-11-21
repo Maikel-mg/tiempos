@@ -420,6 +420,7 @@ export function AgendaPage() {
         onUpdateManual={marcajes.updateManual}
         onRemoveManual={marcajes.removeManual}
         onToggleIgnored={marcajes.setIgnored}
+        remeasure={`${view}:${mode}`}
       />
 
       <SplitEntryDialog

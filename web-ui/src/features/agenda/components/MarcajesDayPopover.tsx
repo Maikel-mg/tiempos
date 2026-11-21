@@ -19,6 +19,8 @@ interface MarcajesDayPopoverProps {
   onUpdateManual: (day: string, fromTime: string, toTime: string) => Promise<void>;
   onRemoveManual: (day: string, time: string) => Promise<void>;
   onToggleIgnored: (day: string, ignored: boolean) => Promise<void>;
+  /** Cambia cuando el icono se mueve sin que lo haga la ventana (vista o modo). */
+  remeasure?: unknown;
 }
 
 /**
@@ -27,8 +29,8 @@ interface MarcajesDayPopoverProps {
  * cuadrar sin perder de vista la Agenda. La colocación y el cierre los lleva
  * `useMarcajesDayAnchor`.
  */
-export function MarcajesDayPopover({ day, onClose, ...cardProps }: MarcajesDayPopoverProps) {
-  const { panelRef, position } = useMarcajesDayAnchor(day, onClose);
+export function MarcajesDayPopover({ day, onClose, remeasure, ...cardProps }: MarcajesDayPopoverProps) {
+  const { panelRef, position } = useMarcajesDayAnchor(day, onClose, remeasure);
 
   if (!day) return null;
 
@@ -41,7 +43,8 @@ export function MarcajesDayPopover({ day, onClose, ...cardProps }: MarcajesDayPo
       className="fixed z-50 max-h-[80vh] w-[420px] max-w-[calc(100vw-1rem)] overflow-y-auto rounded-xl border bg-card shadow-2xl outline-none"
       style={position ?? { top: 96, left: 12 }}
     >
-      <MarcajesDayCard day={day} onClose={onClose} {...cardProps} />
+      {/* key: el borrador de una corrección no puede sobrevivir al cambio de día. */}
+      <MarcajesDayCard key={day} day={day} onClose={onClose} {...cardProps} />
     </div>
   );
 }

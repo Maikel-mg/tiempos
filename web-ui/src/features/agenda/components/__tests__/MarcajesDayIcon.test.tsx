@@ -39,7 +39,7 @@ describe('MarcajesDayIcon — acceso a los marcajes desde la cabecera del día',
 
     render(<MarcajesDayIcon day={DAY} cuadre={cuadre} open={false} onToggle={vi.fn()} />);
 
-    const icon = screen.getByRole('button', { name: /2 Registros fuera de su fichaje/ });
+    const icon = screen.getByRole('button', { name: /2 Registros fuera de su franja fichada/ });
     expect(icon).toHaveTextContent('2');
   });
 
@@ -53,24 +53,51 @@ describe('MarcajesDayIcon — acceso a los marcajes desde la cabecera del día',
 
     render(<MarcajesDayIcon day={DAY} cuadre={cuadre} open={false} onToggle={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: /cuadra con los marcajes/ })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /cuadra con marcajes/ })).toBeInTheDocument();
   });
 
   it('sin marcajes sigue disponible, para dar de alta uno manual', () => {
     render(<MarcajesDayIcon day={DAY} open={false} onToggle={vi.fn()} />);
 
-    expect(screen.getByRole('button', { name: /marcajes del día/ })).toBeEnabled();
+    expect(screen.getByRole('button', { name: /sin marcajes/ })).toBeEnabled();
+  });
+
+  it('avisa del día con marcajes impares sin tener que abrirlo', () => {
+    const cuadre = cuadrarDia({
+      day: DAY,
+      today: TODAY,
+      times: ['06:35', '13:30', '15:15'],
+      entries: [entry('a', '06:35', '13:30')],
+    });
+
+    render(<MarcajesDayIcon day={DAY} cuadre={cuadre} open={false} onToggle={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: /sin marcajes válidos/ })).toBeInTheDocument();
+  });
+
+  it('avisa del día ignorado sin tener que abrirlo', () => {
+    const cuadre = cuadrarDia({
+      day: DAY,
+      today: TODAY,
+      times: ['06:35', '13:30'],
+      ignored: true,
+      entries: [entry('a', '06:35', '13:30')],
+    });
+
+    render(<MarcajesDayIcon day={DAY} cuadre={cuadre} open={false} onToggle={vi.fn()} />);
+
+    expect(screen.getByRole('button', { name: /marcajes ignorados/ })).toBeInTheDocument();
   });
 
   it('avisa al pulsarlo y anuncia si está abierto', async () => {
     const onToggle = vi.fn();
     const { rerender } = render(<MarcajesDayIcon day={DAY} open={false} onToggle={onToggle} />);
 
-    await userEvent.click(screen.getByRole('button', { name: /marcajes del día/ }));
+    await userEvent.click(screen.getByRole('button', { name: /sin marcajes/ }));
 
     expect(onToggle).toHaveBeenCalledWith(DAY);
 
     rerender(<MarcajesDayIcon day={DAY} open onToggle={onToggle} />);
-    expect(screen.getByRole('button', { name: /marcajes del día/ })).toHaveAttribute('aria-expanded', 'true');
+    expect(screen.getByRole('button', { name: /sin marcajes/ })).toHaveAttribute('aria-expanded', 'true');
   });
 });

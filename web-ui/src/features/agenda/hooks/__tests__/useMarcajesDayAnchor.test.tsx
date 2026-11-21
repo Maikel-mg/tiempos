@@ -67,6 +67,21 @@ describe('useMarcajesDayAnchor — el globo pegado a su icono', () => {
     expect(result.current.position).toEqual({ top: 230, left: 320 });
   });
 
+  it('se recoloca cuando cambia la vista, sin mover la ventana', () => {
+    const icono = montarIcono(100, 300);
+    const { result, rerender } = renderHook(
+      ({ vista }: { vista: string }) => useMarcajesDayAnchor(DAY, vi.fn(), vista),
+      { initialProps: { vista: 'agenda:day' } },
+    );
+    expect(result.current.position).toEqual({ top: 130, left: 300 });
+
+    // La cabecera del Calendario coloca el icono en otro sitio.
+    icono.getBoundingClientRect = () => ({ top: 150, left: 420, bottom: 174, right: 440 }) as DOMRect;
+    rerender({ vista: 'calendar:day' });
+
+    expect(result.current.position).toEqual({ top: 180, left: 420 });
+  });
+
   it('sin día abierto no coloca nada', () => {
     const { result } = renderHook(() => useMarcajesDayAnchor(null, vi.fn()));
 

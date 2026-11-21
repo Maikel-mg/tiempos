@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import '@testing-library/jest-dom';
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MarcajesDayPopover } from '../MarcajesDayPopover';
 import { cuadrarDia } from '../../lib/cuadre';
@@ -58,18 +58,19 @@ function renderPopover({
     onToggleIgnored: vi.fn(async () => undefined),
   };
 
-  const { unmount } = render(
+  const contenido = (dia: string | null) => (
     <MarcajesDayPopover
-      day={day}
+      day={dia}
       info={marcajesDe(times, manualTimes)}
       cuadre={cuadrarDia({ day: DAY, today: TODAY, times, entries })}
       entries={entries}
       onClose={onClose}
       {...acciones}
-    />,
+    />
   );
+  const { unmount, rerender } = render(contenido(day));
 
-  return { onClose, unmount, ...acciones };
+  return { onClose, unmount, cambiarDia: (dia: string | null) => rerender(contenido(dia)), ...acciones };
 }
 
 describe('MarcajesDayPopover — el día abierto junto a su icono', () => {
@@ -143,6 +144,36 @@ describe('MarcajesDayPopover — el día abierto junto a su icono', () => {
 
     unmount();
     expect(icono).toHaveFocus();
+    icono.remove();
+  });
+
+  it('el borrador de una corrección no sobrevive al cambio de día', async () => {
+    const { cambiarDia } = renderPopover({ manualTimes: ['16:13'] });
+
+    await userEvent.click(screen.getByRole('button', { name: /Corregir el marcaje manual de las 16:13/ }));
+    expect(screen.getByLabelText('Nueva hora del marcaje manual de las 16:13')).toBeInTheDocument();
+
+    cambiarDia('2026-11-05');
+
+    expect(screen.queryByLabelText('Nueva hora del marcaje manual de las 16:13')).not.toBeInTheDocument();
+  });
+
+  it('al cerrar con un clic fuera no le roba el foco al control pulsado', () => {
+    const icono = document.createElement('button');
+    icono.setAttribute('data-marcajes-icon', DAY);
+    document.body.appendChild(icono);
+    const otro = document.createElement('button');
+    document.body.appendChild(otro);
+
+    const { cambiarDia } = renderPopover();
+    otro.focus();
+    act(() => {
+      fireEvent.mouseDown(otro);
+      cambiarDia(null);
+    });
+
+    expect(otro).toHaveFocus();
+    otro.remove();
     icono.remove();
   });
 
