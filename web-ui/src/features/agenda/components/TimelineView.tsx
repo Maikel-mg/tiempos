@@ -2,9 +2,9 @@ import { formatDurationShort, formatSignedDuration } from '@/lib/format';
 import { computeDailyBalance } from '@/features/time-tracker/lib/balance';
 import { getDailyTarget } from '@/features/time-tracker/lib/schedule';
 import { useHourAxis } from '../hooks/useHourAxis';
-import { formatDayShort, taskLanes, todayKey, totalSeconds } from '../lib/planRange';
+import { formatDayShort, taskLanes, totalSeconds } from '../lib/planRange';
 import type { PlanViewProps } from '../types';
-import { DayCuadreMark } from './DayCuadreMark';
+import { TimelineDayHeader } from './TimelineDayHeader';
 import { TimelineLaneRow } from './TimelineLaneRow';
 
 /**
@@ -38,7 +38,6 @@ interface TimelineViewProps extends PlanViewProps {
 export function TimelineView({ entries, days, mode, workdayStart, cuadresPorDia, dayMarcajesSlot, ...laneProps }: TimelineViewProps) {
   const lanes = taskLanes(entries);
   const axis = useHourAxis(entries, workdayStart);
-  const today = todayKey();
 
   const totals = days.map((day) => {
     const target = getDailyTarget(day) * 3600;
@@ -70,45 +69,14 @@ export function TimelineView({ entries, days, mode, workdayStart, cuadresPorDia,
 
   return (
     <div className="overflow-hidden rounded-xl border bg-card">
-      <div className="flex border-b bg-muted/20">
-        <div className="w-48 shrink-0 border-r px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-          <span className="inline-flex items-center gap-1.5">
-            Tarea
-            {mode === 'day' && <DayCuadreMark cuadre={cuadresPorDia?.get(days[0])} compact />}
-            {mode === 'day' && dayMarcajesSlot?.(days[0])}
-          </span>
-        </div>
-        <div className="relative h-7 flex-1">
-          {mode === 'week'
-            ? days.map((day, index) => (
-                <span
-                  key={day}
-                  className="absolute top-1 flex -translate-x-1/2 items-center gap-1"
-                  style={{ left: `${((index + 0.5) / days.length) * 100}%` }}
-                >
-                  <button
-                    onClick={() => laneProps.onPickDay?.(day)}
-                    className={`text-[10px] capitalize hover:underline ${
-                      day === today ? 'font-semibold text-primary' : 'text-muted-foreground'
-                    }`}
-                  >
-                    {formatDayShort(day)}
-                    <DayCuadreMark cuadre={cuadresPorDia?.get(day)} compact />
-                  </button>
-                  {dayMarcajesSlot?.(day)}
-                </span>
-              ))
-            : axis.hours.map((hour) => (
-                <span
-                  key={hour}
-                  className="absolute top-1 -translate-x-1/2 font-mono text-[10px] text-muted-foreground"
-                  style={{ left: `${axis.pct(hour * 60)}%` }}
-                >
-                  {String(hour).padStart(2, '0')}
-                </span>
-              ))}
-        </div>
-      </div>
+      <TimelineDayHeader
+        days={days}
+        mode={mode}
+        axis={axis}
+        cuadresPorDia={cuadresPorDia}
+        dayMarcajesSlot={dayMarcajesSlot}
+        onPickDay={laneProps.onPickDay}
+      />
 
       {lanes.map((lane) => (
         <TimelineLaneRow key={lane.taskName} lane={lane} days={days} mode={mode} axis={axis} {...laneProps} />

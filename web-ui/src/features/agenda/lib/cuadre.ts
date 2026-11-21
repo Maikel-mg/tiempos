@@ -140,6 +140,16 @@ export const DAY_CUADRE_LABEL: Record<DayCuadreStatus, string> = {
   ignorado: 'marcajes ignorados',
 };
 
+/** Tono de cada estado del cuadre: lo comparten la marca y el acceso a marcajes. */
+export const CUADRE_TONE: Record<DayCuadreStatus, string> = {
+  hoy: 'text-muted-foreground',
+  'sin-marcajes': 'text-muted-foreground',
+  'sin-marcajes-validos': 'text-muted-foreground/70',
+  cuadra: 'text-emerald-600 dark:text-emerald-400',
+  descuadrado: 'text-amber-600 dark:text-amber-400',
+  ignorado: 'text-muted-foreground/70',
+};
+
 const startOf = (entry: TimeEntry) => parseHHMM(entry.startTime);
 const endOf = (entry: TimeEntry) => parseHHMM(entry.endTime);
 const startOfFranja = (franja: FranjaFichada) => parseHHMM(franja.start);
