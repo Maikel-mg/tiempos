@@ -878,6 +878,20 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
     expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
   });
 
+  it('el globo del día se cierra al cambiar de período', async () => {
+    mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
+    mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });
+
+    renderPage();
+    await userEvent.click(screen.getByLabelText('Período anterior'));
+    await userEvent.click(screen.getByLabelText(/abrir los marcajes de 2026-06-09/));
+    expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
+
+    await userEvent.click(screen.getByLabelText('Período anterior'));
+
+    expect(screen.queryByRole('dialog', { name: /Marcajes de/ })).not.toBeInTheDocument();
+  });
+
   it('el ajuste del popup se aplica con el horario exacto y la duración la recalcula el servicio', async () => {
     mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
     mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });

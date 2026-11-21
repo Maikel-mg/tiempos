@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TimeTrackerBar } from '@/features/time-tracker/components/TimeTrackerBar';
 import { TimeEntryEditorDialog } from '@/features/time-tracker/components/TimeEntryEditorDialog';
 import { useTimeTrackingSession, useTimeTrackingFlows } from '@/features/time-tracker/hooks/useTimeTrackingSession';
@@ -279,6 +279,10 @@ export function AgendaPage() {
     [],
   );
   const closeMarcajesDay = useCallback(() => setMarcajesDay(null), []);
+  // Cambiar de período o de lectura no puede dejar el globo huérfano, sin icono.
+  useEffect(() => {
+    if (marcajesDay && !days.includes(marcajesDay)) setMarcajesDay(null);
+  }, [days, marcajesDay]);
   const dayMarcajesSlot = (day: string) => (
     <MarcajesDayIcon
       day={day}

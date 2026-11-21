@@ -57,11 +57,15 @@ export function MarcajesDayMarcajes({
                   onChange={(event) => setBorrador(event.target.value)}
                   onBlur={() => guardar(marcaje.time)}
                   onKeyDown={(event) => {
-                    // Enter guarda aquí y no dispara nada más (Escape sigue cerrando el día).
+                    // Enter y Escape son del campo: se paran aquí para no cerrar el día.
                     if (event.key === 'Enter') {
                       event.preventDefault();
                       event.stopPropagation();
                       guardar(marcaje.time);
+                    }
+                    if (event.key === 'Escape') {
+                      event.stopPropagation();
+                      setCorrigiendo(null);
                     }
                   }}
                   className="w-[62px] bg-transparent font-mono text-xs text-primary [&::-webkit-calendar-picker-indicator]:hidden"

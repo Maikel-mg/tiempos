@@ -29,8 +29,11 @@ function entry(id: string, startTime: string, endTime: string, taskName = 'Clasi
   };
 }
 
-function marcajesDe(times: string[]): MarcajeDia {
-  const marcajes = times.map((time) => ({ date: DAY, time, origen: 'MAIL' }));
+function marcajesDe(times: string[], manualTimes: string[] = []): MarcajeDia {
+  const marcajes = [
+    ...times.map((time) => ({ date: DAY, time, origen: 'MAIL' })),
+    ...manualTimes.map((time) => ({ date: DAY, time, origen: 'manual', manual: true })),
+  ];
   return {
     ...(groupMarcajesByDay(marcajes)[0] ?? { day: DAY, times: [], coveredMinutes: 0, marcajes: [] }),
     stale: false,
@@ -41,6 +44,7 @@ function marcajesDe(times: string[]): MarcajeDia {
 function renderPopover({
   day = DAY as string | null,
   times = ['06:35', '13:30'],
+  manualTimes = [] as string[],
   entries = [entry('a', '07:00', '13:30')],
   onClose = vi.fn(),
 } = {}) {
@@ -57,7 +61,7 @@ function renderPopover({
   const { unmount } = render(
     <MarcajesDayPopover
       day={day}
-      info={marcajesDe(times)}
+      info={marcajesDe(times, manualTimes)}
       cuadre={cuadrarDia({ day: DAY, today: TODAY, times, entries })}
       entries={entries}
       onClose={onClose}
@@ -97,6 +101,18 @@ describe('MarcajesDayPopover — el día abierto junto a su icono', () => {
     expect(onApplyFix).toHaveBeenCalledWith(
       expect.objectContaining({ entryId: 'a', patch: { startTime: '06:35' } }),
     );
+  });
+
+  it('Escape dentro del campo cancela solo la corrección: el globo sigue abierto', async () => {
+    const { onClose } = renderPopover({ manualTimes: ['16:13'] });
+
+    await userEvent.click(screen.getByRole('button', { name: /Corregir el marcaje manual de las 16:13/ }));
+    fireEvent.keyDown(screen.getByLabelText('Nueva hora del marcaje manual de las 16:13'), {
+      key: 'Escape',
+    });
+
+    expect(onClose).not.toHaveBeenCalled();
+    expect(screen.getByRole('button', { name: /Corregir el marcaje manual de las 16:13/ })).toBeInTheDocument();
   });
 
   it('se cierra con Escape', () => {
