@@ -1,6 +1,6 @@
 import { AlertTriangle, Check, EyeOff, MinusCircle } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
-import { DAY_CUADRE_LABEL, hasMark, type DayCuadre } from '../lib/cuadre';
+import { CUADRE_TONE, DAY_CUADRE_LABEL, hasMark, type DayCuadre } from '../lib/cuadre';
 
 /** Icono de cada estado del cuadre; los días sin marca no pintan nada. */
 const MARK_ICON: Record<DayCuadre['status'], LucideIcon | null> = {
@@ -12,18 +12,7 @@ const MARK_ICON: Record<DayCuadre['status'], LucideIcon | null> = {
   'sin-marcajes': null,
 };
 
-/**
- * Tono de cada estado del cuadre, compartido por la marca y el icono de acceso a
- * los marcajes para que un estado no se pinte de dos colores distintos.
- */
-export const CUADRE_TONE: Record<DayCuadre['status'], string> = {
-  cuadra: 'text-emerald-600 dark:text-emerald-400',
-  descuadrado: 'text-amber-600 dark:text-amber-400',
-  'sin-marcajes-validos': 'text-muted-foreground/70',
-  ignorado: 'text-muted-foreground/70',
-  hoy: 'text-muted-foreground',
-  'sin-marcajes': 'text-muted-foreground',
-};
+
 
 /**
  * Marca de cuadre de un día: el mismo indicador en Calendario, Agenda y

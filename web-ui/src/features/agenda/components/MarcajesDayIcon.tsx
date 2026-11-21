@@ -1,6 +1,6 @@
 import { Fingerprint } from 'lucide-react';
-import { DAY_CUADRE_LABEL, type DayCuadre } from '../lib/cuadre';
-import { CUADRE_TONE } from './DayCuadreMark';
+import { CUADRE_TONE, DAY_CUADRE_LABEL, type DayCuadre } from '../lib/cuadre';
+import { formatDayLong } from '../lib/planRange';
 
 interface MarcajesDayIconProps {
   day: string;
@@ -21,20 +21,22 @@ export function MarcajesDayIcon({ day, cuadre, open, onToggle }: MarcajesDayIcon
 
   // Tono y etiqueta salen del cuadre: un solo sitio decide cómo se pinta un estado.
   const tono = CUADRE_TONE[cuadre?.status ?? 'sin-marcajes'];
-  const label =
+  const estado =
     desajustes > 0
       ? `${desajustes} Registro${desajustes === 1 ? '' : 's'} fuera de su franja fichada`
       : DAY_CUADRE_LABEL[cuadre?.status ?? 'sin-marcajes'];
+  // Con la fecha en largo: la ISO se deletrea letra a letra en un lector de pantalla.
+  const label = `${estado}: ${open ? 'cerrar' : 'abrir'} los marcajes del ${formatDayLong(day)}`;
 
   return (
     <button
       type="button"
       data-marcajes-icon={day}
       onClick={() => onToggle(day)}
-      title={label}
-      aria-label={`${label}: abrir los marcajes de ${day}`}
+      title={estado}
+      aria-label={label}
       aria-expanded={open}
-      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border border-current/40 bg-muted/40 px-1 py-0.5 text-[10px] font-semibold transition hover:bg-muted ${tono} ${
+      className={`inline-flex shrink-0 items-center gap-0.5 rounded-full border border-border bg-muted/40 px-1 py-0.5 text-[10px] font-semibold transition hover:bg-muted ${tono} ${
         open ? 'ring-2 ring-primary/50' : ''
       }`}
     >

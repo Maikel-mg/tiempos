@@ -14,26 +14,24 @@ const POPOVER_HEIGHT = 460;
  *
  * `remeasure` es cualquier cosa que cambie la posición del icono sin mover la
  * ventana (la vista o el modo de la Agenda): al cambiar, se vuelve a colocar.
+ * El foco va en su propio efecto para que recolocar no se lo lleve por delante.
  */
 export function useMarcajesDayAnchor(day: string | null, onClose: () => void, remeasure?: unknown) {
   const panelRef = useRef<HTMLDivElement>(null);
   const [position, setPosition] = useState<CSSProperties | null>(null);
-  // El cierre se lee por ref: con la función en las dependencias, un callback que
-  // cambie de identidad reengancharía el efecto en cada render y se realimentaría.
+  // El cierre se lee por ref: con la función en las dependencias del efecto, un
+  // callback que cambie de identidad reengancharía en cada render y se realimentaría.
   const cerrar = useRef(onClose);
   useEffect(() => {
     cerrar.current = onClose;
   });
-  /** Día que ya tenía el foco puesto: cambiar de vista no debe robarlo. */
-  const enfocado = useRef<string | null>(null);
   /** El cierre lo pidió un clic fuera: el foco se queda donde el usuario pulsó. */
   const cerradoPorClick = useRef(false);
 
   useEffect(() => {
     if (!day) return;
 
-    const iconOf = () =>
-      document.querySelector<HTMLElement>(`[data-marcajes-icon="${day}"]`);
+    const iconOf = () => document.querySelector<HTMLElement>(`[data-marcajes-icon="${day}"]`);
 
     const colocar = () => {
       const icono = iconOf();
@@ -61,12 +59,6 @@ export function useMarcajesDayAnchor(day: string | null, onClose: () => void, re
     };
 
     colocar();
-    // Teclado: el globo vive al final del documento, así que recibe el foco él
-    // mismo al abrirse (no al recolocarse) y lo devuelve al icono al cerrarse.
-    if (enfocado.current !== day) {
-      panelRef.current?.focus();
-      enfocado.current = day;
-    }
     window.addEventListener('scroll', colocar, true);
     window.addEventListener('resize', colocar);
     window.addEventListener('keydown', onKeyDown);
@@ -76,10 +68,21 @@ export function useMarcajesDayAnchor(day: string | null, onClose: () => void, re
       window.removeEventListener('resize', colocar);
       window.removeEventListener('keydown', onKeyDown);
       document.removeEventListener('mousedown', onPointerDown);
-      if (!cerradoPorClick.current) iconOf()?.focus();
-      cerradoPorClick.current = false;
     };
   }, [day, remeasure]);
+
+  // Foco: entra al abrirse y vuelve al icono al cerrarse. Nunca al recolocarse.
+  useEffect(() => {
+    if (!day) return;
+    // El globo vive al final del documento: sin esto, el teclado no lo alcanza.
+    panelRef.current?.focus();
+    return () => {
+      if (!cerradoPorClick.current) {
+        document.querySelector<HTMLElement>(`[data-marcajes-icon="${day}"]`)?.focus();
+      }
+      cerradoPorClick.current = false;
+    };
+  }, [day]);
 
   return { panelRef, position };
 }

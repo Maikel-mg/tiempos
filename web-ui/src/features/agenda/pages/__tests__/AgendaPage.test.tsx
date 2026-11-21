@@ -838,7 +838,7 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
 
     renderPage();
     await userEvent.click(screen.getByLabelText('Período anterior'));
-    await userEvent.click(screen.getByLabelText(/1 Registro fuera de su franja fichada: abrir los marcajes de 2026-06-09/));
+    await userEvent.click(screen.getByLabelText(/1 Registro fuera de su franja fichada/));
 
     const globo = await screen.findByRole('dialog', { name: /Marcajes de/ });
     expect(globo.textContent).toContain('6h 55m marcadas');
@@ -856,7 +856,7 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
 
     renderPage();
     await userEvent.click(screen.getByLabelText('Período anterior'));
-    const icono = screen.getByLabelText(/abrir los marcajes de 2026-06-09/);
+    const icono = screen.getByLabelText(/abrir los marcajes del martes 9 jun 2026/);
 
     await userEvent.click(icono);
     expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
@@ -873,7 +873,7 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
     renderPage();
     await userEvent.click(screen.getByLabelText('Período anterior'));
     await userEvent.click(screen.getByRole('tab', { name: 'Calendario' }));
-    await userEvent.click(screen.getByLabelText(/abrir los marcajes de 2026-06-09/));
+    await userEvent.click(screen.getByLabelText(/abrir los marcajes del martes 9 jun 2026/));
 
     expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
   });
@@ -884,7 +884,7 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
 
     renderPage();
     await userEvent.click(screen.getByLabelText('Período anterior'));
-    await userEvent.click(screen.getByLabelText(/abrir los marcajes de 2026-06-09/));
+    await userEvent.click(screen.getByLabelText(/abrir los marcajes del martes 9 jun 2026/));
     expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
 
     await userEvent.click(screen.getByLabelText('Período anterior'));

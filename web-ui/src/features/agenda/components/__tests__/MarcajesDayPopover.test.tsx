@@ -46,6 +46,7 @@ function renderPopover({
   times = ['06:35', '13:30'],
   manualTimes = [] as string[],
   entries = [entry('a', '07:00', '13:30')],
+  remeasure = 'agenda:day' as unknown,
   onClose = vi.fn(),
 } = {}) {
   const acciones = {
@@ -58,19 +59,26 @@ function renderPopover({
     onToggleIgnored: vi.fn(async () => undefined),
   };
 
-  const contenido = (dia: string | null) => (
+  const contenido = (dia: string | null, vista: unknown = remeasure) => (
     <MarcajesDayPopover
       day={dia}
       info={marcajesDe(times, manualTimes)}
       cuadre={cuadrarDia({ day: DAY, today: TODAY, times, entries })}
       entries={entries}
+      remeasure={vista}
       onClose={onClose}
       {...acciones}
     />
   );
   const { unmount, rerender } = render(contenido(day));
 
-  return { onClose, unmount, cambiarDia: (dia: string | null) => rerender(contenido(dia)), ...acciones };
+  return {
+    onClose,
+    unmount,
+    cambiarDia: (dia: string | null) => rerender(contenido(dia)),
+    cambiarVista: (vista: string) => rerender(contenido(day, vista)),
+    ...acciones,
+  };
 }
 
 describe('MarcajesDayPopover — el día abierto junto a su icono', () => {
@@ -122,6 +130,24 @@ describe('MarcajesDayPopover — el día abierto junto a su icono', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
 
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('recolocarse al cambiar de vista no saca el foco del globo', () => {
+    const { cambiarVista } = renderPopover();
+    expect(screen.getByRole('dialog')).toHaveFocus();
+
+    cambiarVista('calendar:week');
+
+    expect(screen.getByRole('dialog')).toHaveFocus();
+  });
+
+  it('al reabrir el mismo día el foco vuelve a entrar', () => {
+    const { cambiarDia } = renderPopover();
+
+    cambiarDia(null);
+    cambiarDia(DAY);
+
+    expect(screen.getByRole('dialog')).toHaveFocus();
   });
 
   it('se cierra al pulsar fuera y no al pulsar dentro', () => {
