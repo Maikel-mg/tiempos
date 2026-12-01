@@ -850,6 +850,20 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
     });
   });
 
+  it('M abre y cierra los marcajes del día en curso', async () => {
+    mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
+    mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });
+
+    renderPage();
+    await userEvent.click(screen.getByLabelText('Período anterior'));
+
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(await screen.findByRole('dialog', { name: /Marcajes de/ })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'm' });
+    expect(screen.queryByRole('dialog', { name: /Marcajes de/ })).not.toBeInTheDocument();
+  });
+
   it('el mismo icono que abre los marcajes del día los cierra', async () => {
     mockSession([entry('a', '2026-06-09', '07:00', '13:30', 'Clasificador')]);
     mockMarcajes({ '2026-06-09': { times: ['06:35', '13:30'] } });

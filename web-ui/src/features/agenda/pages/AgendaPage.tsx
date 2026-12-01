@@ -255,6 +255,12 @@ export function AgendaPage() {
     }
   };
 
+  // El icono de la cabecera de cada día abre sus marcajes; el mismo icono (o M) los cierra.
+  const toggleMarcajesDay = useCallback(
+    (day: string) => setMarcajesDay((current) => (current === day ? null : day)),
+    [],
+  );
+
   useAgendaShortcuts({
     onPrev: goPrev,
     onNext: goNext,
@@ -267,6 +273,7 @@ export function AgendaPage() {
     },
     onSelectView: selectViewByPosition,
     onFocusDate: focusDateSelector,
+    onToggleMarcajes: () => toggleMarcajesDay(cursor),
     onShowHelp: () => setShortcutsOpen(true),
   });
 
@@ -274,10 +281,6 @@ export function AgendaPage() {
     setCursor((current) => (mode === 'day' ? nextWorkday(current, direction) : addDays(current, direction * 7)));
 
   // El icono de la cabecera de cada día abre sus marcajes; el mismo icono los cierra.
-  const toggleMarcajesDay = useCallback(
-    (day: string) => setMarcajesDay((current) => (current === day ? null : day)),
-    [],
-  );
   const closeMarcajesDay = useCallback(() => setMarcajesDay(null), []);
   // Cambiar de período o de lectura no puede dejar el globo huérfano, sin icono.
   useEffect(() => {

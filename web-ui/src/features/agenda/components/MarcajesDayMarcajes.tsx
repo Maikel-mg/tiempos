@@ -15,8 +15,8 @@ interface MarcajesDayMarcajesProps {
 
 /**
  * Los Marcajes del día: los de la intranet, en solo lectura, y los manuales, que
- * se distinguen y se pueden corregir y borrar. Solo se completa a mano lo que ya
- * pasó: el fichaje de hoy aún está por llegar.
+ * se distinguen y se pueden corregir y borrar. Se completa a mano hasta hoy: los
+ * días futuros no, porque no hay nada que fichar todavía.
  *
  * La hora de un manual se edita en un borrador local y solo se guarda al salir
  * del campo o con Enter: guardar en cada tecla se comía los números.
@@ -28,7 +28,7 @@ export function MarcajesDayMarcajes({
   onUpdateManual,
   onRemoveManual,
 }: MarcajesDayMarcajesProps) {
-  const puedeAnadir = day < todayKey();
+  const puedeAnadir = day <= todayKey();
   const [nuevaHora, setNuevaHora] = useState('');
   /** Hora del manual que se está corrigiendo, si hay alguno. */
   const [corrigiendo, setCorrigiendo] = useState<string | null>(null);

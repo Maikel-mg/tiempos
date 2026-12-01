@@ -56,7 +56,7 @@ export async function readMarcajesCache(
   };
 }
 
-/** Añade un Marcaje manual. Solo se permite en días pasados (lo decide la UI). */
+/** Añade un Marcaje manual. Solo se permite hasta hoy (lo decide la UI). */
 export async function addMarcajeManual(date: string, time: string): Promise<void> {
   await db.marcajes.put({
     key: marcajeKey({ date, time, origen: MANUAL_ORIGEN }),
