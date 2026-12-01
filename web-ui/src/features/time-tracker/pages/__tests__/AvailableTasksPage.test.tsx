@@ -25,8 +25,16 @@ vi.mock('@/features/process-management/mutations/useCreateProcess', () => ({
   }),
 }));
 vi.mock('@/components/SQLPreviewModal', () => ({
-  SQLPreviewModal: ({ open, onOpenChange }: any) =>
-    open ? <div data-testid="sql-preview-modal"><button onClick={() => onOpenChange(false)}>Close</button></div> : null,
+  SQLPreviewModal: ({ open, onOpenChange, taskData, lockedFase }: any) =>
+    open ? (
+      <div
+        data-testid="sql-preview-modal"
+        data-nombre={taskData?.nombre ?? ''}
+        data-fase={lockedFase?.id ?? ''}
+      >
+        <button onClick={() => onOpenChange(false)}>Close</button>
+      </div>
+    ) : null,
 }));
 vi.mock('@/config/stores', () => ({
   wizardConfig: { get: () => ({ usuario: 'test', fase: '1', tipoHora: '11' }) },
@@ -44,6 +52,7 @@ const mockProcesses: Proceso[] = [
   {
     proceso: 101,
     nombre: 'Desarrollo Frontend',
+    faseId: 7,
     faseNombre: 'Fase Construccion',
     proyectoNombre: 'Proyecto Alpha',
     clienteNombre: 'Cliente Uno',
@@ -287,6 +296,31 @@ describe('AvailableTasksPage', () => {
     await user.click(createBtn);
 
     expect(screen.getByTestId('sql-preview-modal')).toBeDefined();
+  });
+
+  describe('Duplicar tarea como plantilla', () => {
+    it('abre el alta con el nombre y la fase de la tarea, sin insertar nada', async () => {
+      const user = userEvent.setup();
+      const refresh = vi.fn();
+      vi.mocked(useProcessCache).mockReturnValue({
+        processes: mockProcesses,
+        loading: false,
+        error: null,
+        refresh,
+        offline: false,
+      });
+
+      render(<AvailableTasksPage />);
+      await user.click(
+        screen.getByRole('button', { name: /Duplicar tarea Desarrollo Frontend/i })
+      );
+
+      const modal = screen.getByTestId('sql-preview-modal');
+      expect(modal.getAttribute('data-nombre')).toMatch(/^Desarrollo Frontend — /);
+      expect(modal.getAttribute('data-fase')).toBe('7');
+      // Copiar es sólo rellenar el formulario: nada se guarda hasta pulsar el botón.
+      expect(refresh).not.toHaveBeenCalled();
+    });
   });
 
   describe('Columna Horas y visor de Registros', () => {

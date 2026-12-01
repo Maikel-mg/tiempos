@@ -36,6 +36,11 @@ export interface SQLPreviewModalProps {
      * más adelante. Sin conexión esas listas no existen, así que no se piden.
      */
     sinFase?: boolean;
+    /**
+     * Fase ya conocida (duplicar una tarea existente): se muestra en solo lectura y
+     * se puede cambiar con el selector de proyecto y fase.
+     */
+    lockedFase?: { id: string; label: string } | null;
     title?: string;
     onExecute?: (dto: CreateProcessDTO) => void;
     isExecuting?: boolean;
@@ -86,8 +91,10 @@ export function SQLPreviewModal({
     executeResult = null,
     selectedProject,
     sinFase,
+    lockedFase,
 }: SQLPreviewModalProps) {
     const [copied, setCopied] = useState(false);
+    const [pickFase, setPickFase] = useState(false);
     const [editedTask, setEditedTask] = useState<any>(null);
     const [previewSql, setPreviewSql] = useState<string>('');
     const [isLoadingPreview, setIsLoadingPreview] = useState(false);
@@ -95,6 +102,7 @@ export function SQLPreviewModal({
     // Initialize edited task when modal opens or taskData changes
     useEffect(() => {
         if (open) {
+            setPickFase(false);
             const propuesta = (task: any) =>
                 task.minutos > 0
                     ? task
@@ -108,7 +116,7 @@ export function SQLPreviewModal({
                     fechaEstimacion: toDDMM(taskData.fechaEstimacion),
                     minutos: taskData.totalMinutes || taskData.minutos || 0,
                     usuario: config?.usuario || '',
-                    fase: fases ? config?.fase || '' : ''  // No pre-fill fase in sin-fases mode
+                    fase: lockedFase?.id ?? (fases ? config?.fase || '' : '')  // No pre-fill fase in sin-fases mode
                 }));
             } else {
                 // Initialize with defaults when taskData is null/undefined
@@ -128,11 +136,11 @@ export function SQLPreviewModal({
                     fechaEstimacion: formatDate(today),
                     minutos: 0,
                     usuario: config?.usuario || '',
-                    fase: fases ? config?.fase || '' : ''  // No pre-fill fase in sin-fases mode
+                    fase: lockedFase?.id ?? (fases ? config?.fase || '' : '')  // No pre-fill fase in sin-fases mode
                 }));
             }
         }
-    }, [open, taskData, config, fases]);
+    }, [open, taskData, config, fases, lockedFase]);
 
     // Fetch preview SQL from backend when editedTask changes
     const fetchPreview = useCallback(async () => {
@@ -238,6 +246,21 @@ export function SQLPreviewModal({
                             <p className="text-sm text-muted-foreground">
                                 El proyecto y la fase se eligen al crear la tarea en la base de datos.
                             </p>
+                        ) : lockedFase && !pickFase ? (
+                            <div className="flex items-center gap-2" data-testid="locked-fase">
+                                <div className="flex-1 bg-muted/50 border rounded-md p-2 text-sm">
+                                    {lockedFase.label}
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setPickFase(true)}
+                                    disabled={isExecuting}
+                                >
+                                    Cambiar
+                                </Button>
+                            </div>
                         ) : !fases ? (
                             <SinFasesSelector
                                 config={config}
