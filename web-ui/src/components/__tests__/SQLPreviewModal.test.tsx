@@ -44,6 +44,10 @@ const formatDate = (date: Date): string => {
     return `${day}/${month}/${year}`;
 };
 
+/** dd/mm/aaaa -> aaaa-mm-dd, el valor del input nativo de fecha. */
+const toISOInput = (ddmm: string): string =>
+    `${ddmm.slice(6)}-${ddmm.slice(3, 5)}-${ddmm.slice(0, 2)}`;
+
 describe('SQLPreviewModal', () => {
     const defaultConfig = { usuario: 'MG01', fase: '100' };
     const mockOnOpenChange = vi.fn();
@@ -259,10 +263,10 @@ describe('SQLPreviewModal', () => {
             };
             renderModal({ taskData });
 
-            // Check date inputs
-            const dateInputs = screen.getAllByPlaceholderText('DD/MM/AAAA') as HTMLInputElement[];
-            expect(dateInputs[0].value).toBe('15/06/2026');
-            expect(dateInputs[1].value).toBe('22/06/2026');
+            // Check date inputs (nativos: aaaa-mm-dd)
+            const dateInputs = document.querySelectorAll('input[type="date"]') as NodeListOf<HTMLInputElement>;
+            expect(dateInputs[0].value).toBe('2026-06-15');
+            expect(dateInputs[1].value).toBe('2026-06-22');
 
             // Hours: 240/60 = 4
             const hoursInput = document.querySelector('input[type="number"][step="0.25"]') as HTMLInputElement;
@@ -278,13 +282,13 @@ describe('SQLPreviewModal', () => {
 
             renderModal({ taskData: null });
 
-            const dateInputs = screen.getAllByPlaceholderText('DD/MM/AAAA') as HTMLInputElement[];
-            expect(dateInputs[0].value).toBe(expectedStart);
-            expect(dateInputs[1].value).toBe(expectedEnd);
+            const dateInputs = document.querySelectorAll('input[type="date"]') as NodeListOf<HTMLInputElement>;
+            expect(dateInputs[0].value).toBe(toISOInput(expectedStart));
+            expect(dateInputs[1].value).toBe(toISOInput(expectedEnd));
 
-            // Hours should be 0
+            // Las horas se proponen desde el calendario laboral, no arrancan a 0
             const hoursInput = document.querySelector('input[type="number"][step="0.25"]') as HTMLInputElement;
-            expect(hoursInput.value).toBe('0');
+            expect(Number(hoursInput.value)).toBeGreaterThan(0);
         });
 
         it('uses config.usuario and config.fase when initializing', () => {
