@@ -117,7 +117,18 @@ export function cuadrarDia({ day, today, times, ignored, entries }: CuadrarDiaIn
   if (!isDiaFichadoValido(times)) return { ...base, status: 'sin-marcajes-validos' };
 
   const desajustes = desajustesOf(entries, franjas);
-  return { ...base, desajustes, status: desajustes.length > 0 ? 'descuadrado' : 'cuadra' };
+  // Un desajuste necesita un Registro del que tirar: una Franja sin ningún
+  // Registro, o un hueco dentro de ella, no deja ninguno. Lo delata el total.
+  const minutosRegistrados = entries.reduce(
+    (sum, entry) => sum + Math.max(0, endOf(entry) - startOf(entry)),
+    0,
+  );
+  const minutosFichados = franjas.reduce(
+    (sum, franja) => sum + endOfFranja(franja) - startOfFranja(franja),
+    0,
+  );
+  const descuadra = desajustes.length > 0 || minutosFichados !== minutosRegistrados;
+  return { ...base, desajustes, status: descuadra ? 'descuadrado' : 'cuadra' };
 }
 
 /** Un día con marca es un día evaluable: el resto se pinta como siempre. */
@@ -169,8 +180,9 @@ function overlapMinutes(aStart: number, aEnd: number, bStart: number, bEnd: numb
  * el hueco entre dos franjas se señala aparte, con el recorte al borde donde
  * empieza y un enlace a Dividir: la app nunca parte un Registro por su cuenta.
  *
- * Un Registro enteramente fuera de todo fichaje no aparece aquí: no hay borde
- * del que tirar. Lo delata la diferencia entre marcadas y registradas.
+ * Un Registro enteramente fuera de todo fichaje, o una Franja sin Registros, no
+ * aparece aquí: no hay borde del que tirar. Lo delata la diferencia entre
+ * marcadas y registradas, que `cuadrarDia` comprueba aparte.
  */
 export function desajustesOf(entries: TimeEntry[], franjas: FranjaFichada[]): RegistroDescuadre[] {
   const porRegistro = new Map<string, RegistroDescuadre>();

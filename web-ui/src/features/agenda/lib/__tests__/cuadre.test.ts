@@ -92,6 +92,32 @@ describe('cuadrarDia — estado del día', () => {
     expect(cuadre.desajustes).toEqual([]);
     expect(cuadre.franjas).toHaveLength(1);
   });
+
+  it('no cuadra si una franja se queda sin ningún Registro', () => {
+    // Fichado 06:43–14:17 y 15:15–16:13: la tarde no se registró (58m de menos).
+    const cuadre = dia(
+      ['06:43', '14:17', '15:15', '16:13'],
+      [
+        entry('a', '2026-11-04', '06:43', '08:00'),
+        entry('b', '2026-11-04', '08:00', '12:00'),
+        entry('c', '2026-11-04', '12:00', '14:17'),
+      ],
+    );
+
+    expect(cuadre.status).toBe('descuadrado');
+    // Ninguna corrección que proponer: falta un Registro, no sobra un borde.
+    expect(cuadre.desajustes).toEqual([]);
+  });
+
+  it('no cuadra si dentro de la franja queda un hueco sin Registro', () => {
+    const cuadre = dia(
+      ['06:35', '13:30'],
+      [entry('a', '2026-11-04', '06:35', '10:00'), entry('b', '2026-11-04', '10:30', '13:30')],
+    );
+
+    expect(cuadre.status).toBe('descuadrado');
+    expect(cuadre.desajustes).toEqual([]);
+  });
 });
 
 describe('cuadre aplicado — el día deja de estar descuadrado', () => {

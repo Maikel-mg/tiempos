@@ -17,7 +17,7 @@ interface MarcajesDesajustesProps {
  * del recorte, ofrecen Dividir: la app nunca parte un Registro por su cuenta.
  */
 export function MarcajesDesajustes({ cuadre, entries, onApplyFix, onSplit }: MarcajesDesajustesProps) {
-  if (!cuadre || cuadre.status !== 'descuadrado') return null;
+  if (!cuadre || cuadre.status !== 'descuadrado' || cuadre.desajustes.length === 0) return null;
 
   return (
     <ul className="divide-y rounded-md border border-dashed">
