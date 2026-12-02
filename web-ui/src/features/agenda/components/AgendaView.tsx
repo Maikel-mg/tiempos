@@ -68,8 +68,10 @@ export function AgendaView({
                     hoy
                   </span>
                 )}
-                <span className="ml-1 align-middle">
+                {/* Marcajes y sincronización, en ese orden y pegados al día, como en las demás vistas. */}
+                <span className="ml-2 inline-flex items-center gap-1 align-middle">
                   {dayMarcajesSlot?.(day)}
+                  <DaySyncMark entries={dayEntries} onSyncDay={onSyncDay} />
                 </span>
               </h3>
               <div className="flex items-baseline gap-2">
@@ -83,7 +85,6 @@ export function AgendaView({
                 >
                   <Plus className="h-3 w-3" /> añadir
                 </button>
-                <DaySyncMark entries={dayEntries} onSyncDay={onSyncDay} />
               </div>
             </header>
 

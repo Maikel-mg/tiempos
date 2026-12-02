@@ -40,6 +40,8 @@ export function DaySyncMark({ entries, onSyncDay, label }: DaySyncMarkProps) {
             title: `${done} de ${entries.length} sincronizados · ${pending.length} pendientes`,
           };
 
+  // La fecha en el DOM permite comprobar en los tests a qué día pertenece la marca.
+  const dia = entries[0].date;
   const estado = blocked > 0 ? `${title} · ${blocked} con Tarea local (bloqueado)` : title;
   const className = `inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[11px] ${tone}`;
   const content = (
@@ -51,7 +53,7 @@ export function DaySyncMark({ entries, onSyncDay, label }: DaySyncMarkProps) {
 
   if (pending.length === 0 || !onSyncDay) {
     return (
-      <span role="img" aria-label={estado} title={estado} className={className}>
+      <span role="img" aria-label={estado} title={estado} data-sync-mark={dia} className={className}>
         {content}
       </span>
     );
@@ -66,6 +68,7 @@ export function DaySyncMark({ entries, onSyncDay, label }: DaySyncMarkProps) {
       }}
       aria-label={estado}
       title={estado}
+      data-sync-mark={dia}
       className={`${className} transition hover:bg-muted hover:text-foreground`}
     >
       {content}

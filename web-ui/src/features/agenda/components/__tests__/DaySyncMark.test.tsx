@@ -85,3 +85,25 @@ describe('estado de sincronización en las tres vistas del período', () => {
     expect(screen.getByRole('button', { name: '1 sin sincronizar' })).toBeInTheDocument();
   });
 });
+
+describe('orden de los indicadores de la cabecera del día', () => {
+  // Los tests miran el DOM, no los componentes: el mismo orden en todas las vistas.
+  const orderOf = (container: HTMLElement) =>
+    [...container.querySelectorAll('[data-marcajes-icon], [data-sync-mark]')].map((element) =>
+      element.hasAttribute('data-marcajes-icon') ? 'marcajes' : 'sync',
+    );
+
+  const slot = (day: string) => <span data-marcajes-icon={day} />;
+
+  const porDia = ['marcajes', 'sync', 'marcajes', 'sync'];
+
+  it.each([
+    ['Calendario semana', <CalendarView entries={entries} days={week} mode="week" workdayStart={540} dayMarcajesSlot={slot} />, porDia],
+    ['Agenda semana', <AgendaView entries={entries} days={week} mode="week" workdayStart={540} dayMarcajesSlot={slot} />, porDia],
+    ['Timeline semana', <TimelineView entries={entries} days={week} mode="week" workdayStart={540} dayMarcajesSlot={slot} />, porDia],
+    ['Timeline día', <TimelineView entries={entries} days={[week[0]]} mode="day" workdayStart={540} dayMarcajesSlot={slot} />, ['marcajes', 'sync']],
+  ])('%s: marcajes y después sincronización', (_nombre, view, esperado) => {
+    const { container } = render(view);
+    expect(orderOf(container)).toEqual(esperado);
+  });
+});

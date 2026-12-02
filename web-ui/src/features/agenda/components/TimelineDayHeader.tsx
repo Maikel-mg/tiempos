@@ -31,8 +31,9 @@ export function TimelineDayHeader({ days, mode, axis, entries, onSyncDay, dayMar
       <div className="w-48 shrink-0 border-r px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           Tarea
-          {mode === 'day' && syncMarkOf(days[0])}
+          {/* Mismo orden que las demás vistas: marcajes y después sincronización. */}
           {mode === 'day' && dayMarcajesSlot?.(days[0])}
+          {mode === 'day' && syncMarkOf(days[0])}
         </span>
       </div>
       <div className="relative h-7 flex-1">
