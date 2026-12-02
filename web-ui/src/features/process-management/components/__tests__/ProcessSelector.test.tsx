@@ -1220,4 +1220,53 @@ describe('onCreateNew callback', () => {
   });
 });
 
+describe('Keyboard UX del diálogo', () => {
+  const projects = [
+    { CodCli: '1', NomCliente: 'Client A', NomProy: 'Project Alpha', Proyecto: 'PA' },
+    { CodCli: '2', NomCliente: 'Client B', NomProy: 'Project Beta', Proyecto: 'PB' },
+  ];
+
+  beforeEach(() => {
+    vi.mocked(useProjects).mockReturnValue({ data: projects, isLoading: false, isError: false } as any);
+    vi.mocked(useProjectTree).mockReturnValue({ isLoading: false } as any);
+  });
+
+  it('enfoca el buscador al abrir el diálogo', () => {
+    render(<ProcessSelector open={true} onOpenChange={() => {}} onSelect={() => {}} />);
+
+    expect(document.activeElement).toBe(screen.getByPlaceholderText('Buscar proyectos...'));
+  });
+
+  it('mantiene visible la fila activa al navegar', () => {
+    const scrollSpy = vi.fn();
+    Element.prototype.scrollIntoView = scrollSpy;
+
+    try {
+      render(<ProcessSelector open={true} onOpenChange={() => {}} onSelect={() => {}} />);
+
+      scrollSpy.mockClear();
+      fireEvent.keyDown(window, { key: 'ArrowDown' });
+
+      expect(scrollSpy).toHaveBeenCalledWith({ block: 'nearest' });
+    } finally {
+      delete (Element.prototype as Partial<Element>).scrollIntoView;
+    }
+  });
+
+  it('acota el índice activo cuando el filtro deja menos filas', async () => {
+    const user = userEvent.setup();
+    render(<ProcessSelector open={true} onOpenChange={() => {}} onSelect={() => {}} />);
+
+    await user.keyboard('{ArrowDown}');
+    expect(screen.getByText('Client B').closest('tr')?.getAttribute('data-state')).toBe('selected');
+
+    // El filtro deja una sola fila: la activa nunca apunta fuera de la tabla.
+    await user.type(screen.getByPlaceholderText('Buscar proyectos...'), 'beta');
+    expect(screen.getByText('Client B').closest('tr')?.getAttribute('data-state')).toBe('selected');
+
+    await user.keyboard('{ArrowDown}{ArrowUp}');
+    expect(screen.getByText('Client B').closest('tr')?.getAttribute('data-state')).toBe('selected');
+  });
+});
+
 export {};

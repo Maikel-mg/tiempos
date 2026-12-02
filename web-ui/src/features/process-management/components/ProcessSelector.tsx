@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Table, TableHeader, TableBody, TableRow, TableHead, TableCell } from '@/components/ui/table';
 import { ScrollArea } from '@/components/ui/scroll-area';
@@ -42,6 +42,9 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
   const [processSearchTerm, setProcessSearchTerm] = useState('');
   const [projectSelectedIndex, setProjectSelectedIndex] = useState(0);
   const [processSelectedIndex, setProcessSelectedIndex] = useState(0);
+  const projectSearchRef = useRef<HTMLInputElement | null>(null);
+  const processSearchRef = useRef<HTMLInputElement | null>(null);
+  const activeRowRef = useRef<HTMLTableRowElement | null>(null);
   
   const queryResult = useProjects(usuario ? { usured: usuario } : undefined);
   const projects = (queryResult.data as Project[] | undefined) ?? [];
@@ -136,6 +139,26 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
     }
   }, [view, onOpenChange]);
 
+  // Los índices se acotan a la lista visible: si el filtro o la carga dejan
+  // menos filas, la selección no puede quedar apuntando fuera de la tabla.
+  const activeProjectIndex = Math.min(projectSelectedIndex, Math.max(0, filteredProjects.length - 1));
+  const activeProcessIndex = Math.min(processSelectedIndex, Math.max(0, filteredProcesses.length - 1));
+
+  // El buscador de la vista visible recibe el foco: se puede escribir sin ratón.
+  useEffect(() => {
+    if (!open) return;
+    const input = view === 'projects' ? projectSearchRef.current : processSearchRef.current;
+    input?.focus();
+  }, [open, view]);
+
+  // La fila activa siempre visible dentro del ScrollArea.
+  useEffect(() => {
+    const row = activeRowRef.current;
+    if (row && typeof row.scrollIntoView === 'function') {
+      row.scrollIntoView({ block: 'nearest' });
+    }
+  }, [view, activeProjectIndex, activeProcessIndex]);
+
   // Reset view when opening
    useEffect(() => {
      if (open) {
@@ -223,24 +246,24 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
 
         if (event.key === 'ArrowDown') {
           if (view === 'projects') {
-            setProjectSelectedIndex(prev => Math.min(prev + 1, Math.max(0, filteredProjects.length - 1)));
+            setProjectSelectedIndex(Math.min(activeProjectIndex + 1, Math.max(0, filteredProjects.length - 1)));
           } else {
-            setProcessSelectedIndex(prev => Math.min(prev + 1, Math.max(0, filteredProcesses.length - 1)));
+            setProcessSelectedIndex(Math.min(activeProcessIndex + 1, Math.max(0, filteredProcesses.length - 1)));
           }
         } else if (event.key === 'ArrowUp') {
           if (view === 'projects') {
-            setProjectSelectedIndex(prev => Math.max(prev - 1, 0));
+            setProjectSelectedIndex(Math.max(activeProjectIndex - 1, 0));
           } else {
-            setProcessSelectedIndex(prev => Math.max(prev - 1, 0));
+            setProcessSelectedIndex(Math.max(activeProcessIndex - 1, 0));
           }
         } else if (event.key === 'Enter') {
           if (view === 'projects' && filteredProjects.length > 0) {
-            const project = filteredProjects[projectSelectedIndex];
+            const project = filteredProjects[activeProjectIndex];
             setSelectedProject(project);
             setView('processes');
             setProcessSelectedIndex(0);
           } else if (view === 'processes' && filteredProcesses.length > 0) {
-            const proc = filteredProcesses[processSelectedIndex];
+            const proc = filteredProcesses[activeProcessIndex];
             handleProcessSelect(proc);
           }
         } else if (event.key === 'Escape') {
@@ -248,11 +271,11 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
         }
       },
     });
-  }, [open, view, filteredProjects, filteredProcesses, projectSelectedIndex, processSelectedIndex, handleProcessSelect, handleEscape]);
+  }, [open, view, filteredProjects, filteredProcesses, activeProjectIndex, activeProcessIndex, handleProcessSelect, handleEscape]);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-4xl">
+      <DialogContent className="max-w-4xl" onEscapeKeyDown={(event) => event.preventDefault()}>
         <DialogHeader>
           <DialogTitle>Seleccionar ID de Tarea</DialogTitle>
         </DialogHeader>
@@ -278,6 +301,7 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
                     <div className="flex items-center gap-2">
                       <Input
                         id="project-search"
+                        ref={projectSearchRef}
                         placeholder="Buscar proyectos..."
                         value={projectSearchTerm}
                         onChange={(e) => setProjectSearchTerm(e.target.value)}
@@ -321,7 +345,8 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
                             <TableRow
                               key={`${project.CodCli}-${project.Proyecto}`}
                               className="cursor-pointer hover:bg-muted/50"
-                              data-state={idx === projectSelectedIndex ? 'selected' : undefined}
+                              data-state={idx === activeProjectIndex ? 'selected' : undefined}
+                              ref={idx === activeProjectIndex ? activeRowRef : undefined}
                               onClick={() => handleProjectClick(project, idx)}
                             >
                               <TableCell>{project.NomCliente}</TableCell>
@@ -371,6 +396,7 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
                     <div className="flex items-center gap-2">
                       <Input
                         id="process-search"
+                        ref={processSearchRef}
                         placeholder="Buscar procesos..."
                         value={processSearchTerm}
                         onChange={(e) => setProcessSearchTerm(e.target.value)}
@@ -422,7 +448,8 @@ export function ProcessSelector({ open, onOpenChange, onSelect, onCreateNew, usu
                             <TableRow
                               key={proc.id}
                               className="cursor-pointer hover:bg-muted/50"
-                              data-state={idx === processSelectedIndex ? 'selected' : undefined}
+                              data-state={idx === activeProcessIndex ? 'selected' : undefined}
+                              ref={idx === activeProcessIndex ? activeRowRef : undefined}
                               onClick={() => {
                                 setProcessSelectedIndex(idx);
                                 handleProcessSelect(proc);

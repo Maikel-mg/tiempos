@@ -1,4 +1,4 @@
-import { useState, useMemo, useCallback } from 'react';
+import { useState, useMemo, useCallback, useEffect, useRef } from 'react';
 import { ChevronDown, Search, RefreshCw } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
@@ -33,6 +33,8 @@ export function ProcessSelectorButton({
   const [searchText, setSearchText] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [showAllDepartments, setShowAllDepartments] = useState(false);
+  const [activeIndex, setActiveIndex] = useState(0);
+  const activeOptionRef = useRef<HTMLButtonElement | null>(null);
 
   // Filter processes: department first, then search text
   const filteredProcesses = useMemo(() => {
@@ -58,6 +60,45 @@ export function ProcessSelectorButton({
     setOpen(false);
     setSearchText('');
   }, [onChange]);
+
+  // La fila activa vuelve arriba cuando cambia el filtro.
+  useEffect(() => {
+    setActiveIndex(0);
+  }, [filteredProcesses]);
+
+  // La fila activa siempre queda visible dentro de la lista con scroll.
+  useEffect(() => {
+    const option = activeOptionRef.current;
+    if (option && typeof option.scrollIntoView === 'function') {
+      option.scrollIntoView({ block: 'nearest' });
+    }
+  }, [activeIndex]);
+
+  /**
+   * Patrón combobox: el foco se queda en el buscador y las flechas mueven la
+   * fila activa; Enter la elige. Sin esto había que tabular por cada proceso.
+   */
+  const handleListKeys = useCallback((event: React.KeyboardEvent) => {
+    const count = filteredProcesses.length;
+    if (count === 0) return;
+
+    if (event.key === 'Enter') {
+      event.preventDefault();
+      handleSelect(filteredProcesses[Math.min(activeIndex, count - 1)]);
+      return;
+    }
+
+    const last = count - 1;
+    let next: number | null = null;
+    if (event.key === 'ArrowDown') next = activeIndex + 1;
+    else if (event.key === 'ArrowUp') next = activeIndex - 1;
+    else if (event.key === 'Home') next = 0;
+    else if (event.key === 'End') next = last;
+
+    if (next === null) return;
+    event.preventDefault();
+    setActiveIndex(Math.min(Math.max(next, 0), last));
+  }, [filteredProcesses, activeIndex, handleSelect]);
 
   // Handle refresh
   const handleRefresh = useCallback(async () => {
@@ -130,13 +171,29 @@ export function ProcessSelectorButton({
               placeholder="Buscar por nombre, fase, proyecto o cliente..."
               value={searchText}
               onChange={(e) => setSearchText(e.target.value)}
+              onKeyDown={handleListKeys}
               className="pl-10"
               autoFocus
+              role="combobox"
+              aria-expanded
+              aria-autocomplete="list"
+              aria-controls="process-listbox"
+              aria-activedescendant={
+                filteredProcesses.length > 0
+                  ? `process-option-${filteredProcesses[Math.min(activeIndex, filteredProcesses.length - 1)].proceso}`
+                  : undefined
+              }
             />
           </div>
         </div>
 
-        <div className="max-h-[320px] overflow-y-auto">
+        <div
+          id="process-listbox"
+          role="listbox"
+          aria-label="Procesos"
+          className="max-h-[320px] overflow-y-auto"
+          onKeyDown={handleListKeys}
+        >
           {loading ? (
             <p className="p-4 text-sm text-muted-foreground text-center">Cargando...</p>
           ) : error ? (
@@ -146,11 +203,18 @@ export function ProcessSelectorButton({
               {searchText ? 'No se encontraron procesos' : 'No hay procesos disponibles'}
             </p>
           ) : (
-            filteredProcesses.map((process) => (
+            filteredProcesses.map((process, index) => (
               <button
                 key={process.proceso}
+                id={`process-option-${process.proceso}`}
                 type="button"
-                className="w-full px-3 py-2 text-left hover:bg-muted transition-colors flex flex-col gap-0.5"
+                role="option"
+                aria-selected={index === activeIndex}
+                tabIndex={-1}
+                ref={index === activeIndex ? activeOptionRef : undefined}
+                className={`w-full px-3 py-2 text-left hover:bg-muted transition-colors flex flex-col gap-0.5 ${
+                  index === activeIndex ? 'bg-muted' : ''
+                }`}
                 onClick={() => handleSelect(process)}
               >
                 <span className="font-medium truncate">{process.nombre}</span>
