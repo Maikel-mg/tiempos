@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { getDailyTarget, getWorkdayStart } from '../schedule';
+import { getDailyTarget, getWorkdayStart, estimateHoursForRange } from '../schedule';
 import { scheduleConfig } from '@/config/stores';
 
 describe('getDailyTarget', () => {
@@ -58,6 +58,35 @@ describe('getDailyTarget', () => {
     expect(getDailyTarget('2025-06-09')).toBe(8.25); // Monday
     expect(getDailyTarget('2025-06-13')).toBe(7);    // Friday
     expect(getDailyTarget('2025-06-14')).toBe(0);    // Saturday
+  });
+});
+
+describe('estimateHoursForRange', () => {
+  beforeEach(() => {
+    scheduleConfig.set({
+      defaultHours: { mon: 8.25, tue: 8.25, wed: 8.25, thu: 8.25, fri: 7, sat: 0, sun: 0 },
+      exceptions: [{ start: '2025-07-01', end: '2025-09-15', dailyHours: 7 }],
+    });
+  });
+
+  it('suma solo días laborables y respeta el viernes corto', () => {
+    // Lun 09/06 → Lun 16/06/2025: 4 días de 8.25, un viernes de 7, fin de semana 0
+    expect(estimateHoursForRange('2025-06-09', '2025-06-16')).toBe(8.25 * 4 + 7 + 8.25);
+  });
+
+  it('aplica las excepciones de jornada intensiva', () => {
+    // 30/06/2025 (Lun, 8.25) + 01/07 y 02/07 (excepción, 7 y 7)
+    expect(estimateHoursForRange('2025-06-30', '2025-07-02')).toBe(8.25 + 7 + 7);
+  });
+
+  it('devuelve 0 para un rango que solo cae en fin de semana', () => {
+    expect(estimateHoursForRange('2025-06-14', '2025-06-15')).toBe(0);
+  });
+
+  it('devuelve 0 si el rango está invertido o mal formado', () => {
+    expect(estimateHoursForRange('2025-06-16', '2025-06-09')).toBe(0);
+    expect(estimateHoursForRange('', '2025-06-09')).toBe(0);
+    expect(estimateHoursForRange('16/06/2025', '20/06/2025')).toBe(0);
   });
 });
 

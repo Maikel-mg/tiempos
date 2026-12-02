@@ -62,7 +62,7 @@ export function CalendarDayColumn({
         >
           <span className="flex items-center gap-1 truncate capitalize">
             <span className="truncate">{label}</span>
-            <DayCuadreMark cuadre={cuadre} compact />
+            <DayCuadreMark cuadre={cuadre} />
           </span>
           <span className="block font-mono text-[10px] font-normal text-muted-foreground">
             {formatDurationShort(totalSeconds(dayEntries))}

@@ -205,9 +205,20 @@ describe('popup de marcajes — marcajes manuales', () => {
     expect(addManual).toHaveBeenCalledWith(DAY, '13:30');
   });
 
-  it('no deja añadir marcajes a hoy ni a días futuros', async () => {
+  it('deja añadir a mano un marcaje a hoy', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(new Date(`${DAY}T09:00:00`));
+    const { addManual } = await openPopup({ times: ['06:35'], entries: [entry('a', '06:35', '13:00')] });
+
+    await userEvent.type(screen.getByLabelText(`Nueva hora fichada el ${DAY}`), '13:30');
+    await userEvent.click(screen.getByRole('button', { name: /Añadir marcaje/ }));
+
+    expect(addManual).toHaveBeenCalledWith(DAY, '13:30');
+  });
+
+  it('no deja añadir marcajes a días futuros', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-11-03T09:00:00')); // hoy es el día anterior
     await openPopup({ times: ['06:35'], entries: [entry('a', '06:35', '13:00')] });
 
     expect(screen.queryByLabelText(`Nueva hora fichada el ${DAY}`)).not.toBeInTheDocument();

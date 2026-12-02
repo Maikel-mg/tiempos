@@ -18,6 +18,7 @@ function setup() {
     onNextView: vi.fn(),
     onSelectView: vi.fn(),
     onFocusDate: vi.fn(),
+    onToggleMarcajes: vi.fn(),
     onShowHelp: vi.fn(),
   };
   renderHook(() => useAgendaShortcuts(handlers));
@@ -63,6 +64,14 @@ describe('useAgendaShortcuts', () => {
 
     expect(handlers.onNextView).toHaveBeenCalledTimes(1);
     expect(handlers.onSelectView.mock.calls.map(([position]) => position)).toEqual([1, 2, 3]);
+  });
+
+  it('M abre los marcajes del día en curso', () => {
+    const handlers = setup();
+
+    press('m');
+
+    expect(handlers.onToggleMarcajes).toHaveBeenCalledTimes(1);
   });
 
   it('? abre la chuleta', () => {

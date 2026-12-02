@@ -27,7 +27,7 @@ export function TimelineDayHeader({ days, mode, axis, cuadresPorDia, dayMarcajes
       <div className="w-48 shrink-0 border-r px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           Tarea
-          {mode === 'day' && <DayCuadreMark cuadre={cuadresPorDia?.get(days[0])} compact />}
+          {mode === 'day' && <DayCuadreMark cuadre={cuadresPorDia?.get(days[0])} />}
           {mode === 'day' && dayMarcajesSlot?.(days[0])}
         </span>
       </div>
@@ -46,7 +46,7 @@ export function TimelineDayHeader({ days, mode, axis, cuadresPorDia, dayMarcajes
                   }`}
                 >
                   {formatDayShort(day)}
-                  <DayCuadreMark cuadre={cuadresPorDia?.get(day)} compact />
+                  <DayCuadreMark cuadre={cuadresPorDia?.get(day)} />
                 </button>
                 {dayMarcajesSlot?.(day)}
               </span>

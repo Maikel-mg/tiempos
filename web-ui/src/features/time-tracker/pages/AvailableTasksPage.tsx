@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { ListTodo, Loader2, RefreshCw, AlertCircle, Plus, Inbox, UploadCloud, WifiOff, Trash2 } from 'lucide-react';
+import { ListTodo, Loader2, RefreshCw, AlertCircle, Plus, Inbox, UploadCloud, WifiOff, Trash2, Copy } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -14,6 +14,7 @@ import { deleteLocalTask, saveLocalTask, TaskHasEntriesError } from '../services
 import { computeTaskHours } from '../lib/computeTaskHours';
 import { resolvePeriodRange } from '../lib/periodRange';
 import { CreatePendingTaskDialog } from '../components/CreatePendingTaskDialog';
+import { useDuplicateTaskShortcut } from '../hooks/useDuplicateTaskShortcut';
 import { TaskEntriesDrawer, type TaskEntriesScope } from '../components/TaskEntriesDrawer';
 import { useCommandActions } from '@/components/CommandActionsContext';
 import { useTableKeyboardNavigation } from '@/hooks/useTableKeyboardNavigation';
@@ -40,9 +41,34 @@ function formatHoursMinutes(totalSeconds: number): string {
   return `${hours}:${String(minutes).padStart(2, '0')}`;
 }
 
+/** `dd/mm/aaaa` de hoy desplazado N días: el rango que propone el alta. */
+function ddmmInDays(days: number): string {
+  const date = new Date();
+  date.setDate(date.getDate() + days);
+  const day = String(date.getDate()).padStart(2, '0');
+  const month = String(date.getMonth() + 1).padStart(2, '0');
+  return `${day}/${month}/${date.getFullYear()}`;
+}
+
+/**
+ * Plantilla de una tarea existente: mismo nombre (con el mes, porque la tarea se
+ * repite mes a mes en la misma fase) y su fase. Fechas y horas se ajustan a mano.
+ */
+function buildTemplate(task: Proceso) {
+  const mes = new Date().toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+  return {
+    nombre: `${task.nombre} — ${mes}`,
+    fechaInicio: ddmmInDays(0),
+    fechaFin: ddmmInDays(7),
+    fechaEstimacion: ddmmInDays(0),
+    minutos: 0,
+  };
+}
+
 interface ColumnHandlers {
   onCreatePending: (proceso: Proceso) => void;
   onDeletePending: (proceso: Proceso) => void;
+  onDuplicate: (proceso: Proceso) => void;
   onShowEntries: (proceso: Proceso) => void;
   hoursByTaskId: Map<number, { totalSeconds: number }>;
   grandTotalSeconds: number;
@@ -51,6 +77,7 @@ interface ColumnHandlers {
 const buildColumns = ({
   onCreatePending,
   onDeletePending,
+  onDuplicate,
   onShowEntries,
   hoursByTaskId,
   grandTotalSeconds,
@@ -67,30 +94,9 @@ const buildColumns = ({
       <span className="flex items-center gap-1.5 font-medium">
         {row.getValue('nombre')}
         {row.original.pendiente && (
-          <>
-            <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
-              pendiente
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              className="h-6 px-2 text-xs"
-              onClick={() => onCreatePending(row.original)}
-            >
-              <UploadCloud className="mr-1 h-3 w-3" />
-              Crear en la BD
-            </Button>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="h-6 w-6 text-muted-foreground hover:text-destructive"
-              onClick={() => onDeletePending(row.original)}
-              title="Eliminar tarea local"
-              aria-label={`Eliminar tarea local ${row.original.nombre}`}
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-            </Button>
-          </>
+          <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-600 dark:text-amber-400">
+            pendiente
+          </span>
         )}
       </span>
     ),
@@ -152,6 +158,49 @@ const buildColumns = ({
     header: 'Disciplina',
     cell: ({ row }) => <span>{row.getValue('disciplinaId') ?? '—'}</span>,
   },
+  {
+    // Acciones en una columna propia: todos los iconos de la tabla quedan alineados.
+    id: 'acciones',
+    header: () => <span className="sr-only">Acciones</span>,
+    cell: ({ row }) => (
+      <div className="flex items-center justify-end gap-1">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="h-6 w-6 text-muted-foreground hover:text-foreground"
+          onClick={() => onDuplicate(row.original)}
+          title="Duplicar como plantilla"
+          aria-label={`Duplicar tarea ${row.original.nombre}`}
+        >
+          <Copy className="h-3.5 w-3.5" />
+        </Button>
+        {row.original.pendiente && (
+          <>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 text-muted-foreground hover:text-foreground"
+              onClick={() => onCreatePending(row.original)}
+              title="Crear en la BD"
+              aria-label={`Crear en la base de datos la tarea ${row.original.nombre}`}
+            >
+              <UploadCloud className="h-3.5 w-3.5" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-6 w-6 text-muted-foreground hover:text-destructive"
+              onClick={() => onDeletePending(row.original)}
+              title="Eliminar tarea local"
+              aria-label={`Eliminar tarea local ${row.original.nombre}`}
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+            </Button>
+          </>
+        )}
+      </div>
+    ),
+  },
 ];
 
 export function AvailableTasksPage() {
@@ -161,6 +210,8 @@ export function AvailableTasksPage() {
     () => Object.fromEntries(columnDefinitions.map((c) => [c.id, c.visible]))
   );
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  /** Tarea que se está copiando como plantilla: rellena el alta, no la inserta. */
+  const [templateTask, setTemplateTask] = useState<Proceso | null>(null);
   const [creatingTask, setCreatingTask] = useState<Proceso | null>(null);
   const [entriesTask, setEntriesTask] = useState<Proceso | null>(null);
   const [entriesScope, setEntriesScope] = useState<TaskEntriesScope>('month');
@@ -204,6 +255,7 @@ export function AvailableTasksPage() {
       buildColumns({
         onCreatePending: setCreatingTask,
         onDeletePending: handleDeletePending,
+        onDuplicate: setTemplateTask,
         onShowEntries: (proceso) => showEntries(proceso, 'month'),
         hoursByTaskId,
         grandTotalSeconds,
@@ -221,7 +273,7 @@ export function AvailableTasksPage() {
     []
   );
 
-  const { activeIndex, getRowProps, focusFirst } = useTableKeyboardNavigation({
+  const { activeIndex, activeItem, getRowProps, focusFirst } = useTableKeyboardNavigation({
     containerRef: tableRef,
     items: filteredProcesses,
     getRowId: (item) => String(item.proceso),
@@ -259,6 +311,8 @@ export function AvailableTasksPage() {
         return;
       }
       await createProcess.mutateAsync(dto);
+      // La lista no se revalida solo: la tarea nueva (o duplicada) no aparecería.
+      await refresh();
     },
     [offline, refresh, createProcess]
   );
@@ -277,9 +331,38 @@ export function AvailableTasksPage() {
       action: () => setIsCreateOpen(true),
       group: 'MisTareas',
     },
-  ], []);
+    {
+      id: 'duplicate-task',
+      label: 'Duplicar tarea seleccionada',
+      icon: <Copy className="h-4 w-4" />,
+      action: () => activeItem && setTemplateTask(activeItem),
+      when: () => activeIndex >= 0,
+      group: 'MisTareas',
+    },
+  ], [activeIndex, activeItem]);
 
   useCommandActions('my-tasks', commandActions);
+
+  useDuplicateTaskShortcut({ activeItem, onDuplicate: setTemplateTask });
+
+  // El alta del modal depende de estos objetos por identidad: sin memo el efecto
+  // del modal se reejecutaría en cada render.
+  const templateData = useMemo(
+    () => (templateTask ? buildTemplate(templateTask) : null),
+    [templateTask]
+  );
+  const templateFase = useMemo(
+    () =>
+      templateTask?.faseId
+        ? {
+            id: String(templateTask.faseId),
+            label: [templateTask.proyectoNombre, templateTask.faseNombre]
+              .filter(Boolean)
+              .join(' / '),
+          }
+        : null,
+    [templateTask]
+  );
 
   return (
     <main className="w-full px-4 sm:px-6 lg:px-8 py-5">
@@ -392,17 +475,23 @@ export function AvailableTasksPage() {
       />
 
       <SQLPreviewModal
-        open={isCreateOpen}
-        onOpenChange={setIsCreateOpen}
-        taskData={null}
+        open={isCreateOpen || templateTask !== null}
+        onOpenChange={(open) => {
+          if (open) return;
+          setIsCreateOpen(false);
+          setTemplateTask(null);
+        }}
+        taskData={templateData}
+        lockedFase={templateFase}
         config={{
           usuario: wizardConfig.get()?.usuario ?? '',
           fase: wizardConfig.get()?.fase ?? '',
         }}
-        title="Crear Tarea"
+        title={templateTask ? 'Duplicar tarea' : 'Crear Tarea'}
         // Se asume "sin conexión" hasta que la primera carga confirme lo contrario:
         // pedir proyecto y fase contra la BD es lo único que no se puede hacer offline.
-        sinFase={offline !== false}
+        // Con una plantilla la fase ya se conoce, así que se conserva también offline.
+        sinFase={templateTask ? false : offline !== false}
         onExecute={handleCreate}
         isExecuting={createProcess.isPending}
         executeResult={createProcess.data ? {

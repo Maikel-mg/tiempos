@@ -19,6 +19,7 @@ const GROUPS: Array<{ title: string; keys: Array<[string, string]> }> = [
       ['T', 'Hoy'],
       ['W', 'Alterna día / semana'],
       ['F', 'Foco en el selector de fechas'],
+      ['M', 'Marcajes del día en curso'],
     ],
   },
   {

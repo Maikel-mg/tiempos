@@ -19,6 +19,7 @@ import { apiClient } from '@/lib/api/client';
 import type { Project } from '@/features/projects/types';
 import type { CreateProcessDTO } from '@/features/process-management/types';
 import { dbConfig } from '@/config/stores';
+import { estimateHoursForRange } from '@/features/time-tracker/lib/schedule';
 
 export interface SQLPreviewModalProps {
     open: boolean;
@@ -35,10 +36,35 @@ export interface SQLPreviewModalProps {
      * más adelante. Sin conexión esas listas no existen, así que no se piden.
      */
     sinFase?: boolean;
+    /**
+     * Fase ya conocida (duplicar una tarea existente): se muestra en solo lectura y
+     * se puede cambiar con el selector de proyecto y fase.
+     */
+    lockedFase?: { id: string; label: string } | null;
     title?: string;
     onExecute?: (dto: CreateProcessDTO) => void;
     isExecuting?: boolean;
     executeResult?: any;
+}
+
+/** Normaliza dd/mm/aaaa o ISO a dd/mm/aaaa, que es lo que espera el DTO. */
+function toDDMM(dateStr: string | undefined | null): string {
+    if (!dateStr) return '';
+    if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) return dateStr;
+    return formatISOToSQLDate(dateStr);
+}
+
+/** dd/mm/aaaa -> aaaa-mm-dd, el valor que consume el input nativo de fecha. */
+function toISO(dateStr: string | undefined | null): string {
+    const ddmm = toDDMM(dateStr);
+    return /^\d{2}\/\d{2}\/\d{4}$/.test(ddmm)
+        ? `${ddmm.slice(6)}-${ddmm.slice(3, 5)}-${ddmm.slice(0, 2)}`
+        : '';
+}
+
+/** Minutos propuestos para un rango, según el calendario laboral configurado. */
+function estimateMinutes(fechaInicio: string, fechaFin: string): number {
+    return Math.round(estimateHoursForRange(toISO(fechaInicio), toISO(fechaFin)) * 60);
 }
 
 function buildDTOFromTask(task: any, config: { usuario: string; fase: string } | null): CreateProcessDTO {
@@ -65,8 +91,10 @@ export function SQLPreviewModal({
     executeResult = null,
     selectedProject,
     sinFase,
+    lockedFase,
 }: SQLPreviewModalProps) {
     const [copied, setCopied] = useState(false);
+    const [pickFase, setPickFase] = useState(false);
     const [editedTask, setEditedTask] = useState<any>(null);
     const [previewSql, setPreviewSql] = useState<string>('');
     const [isLoadingPreview, setIsLoadingPreview] = useState(false);
@@ -74,21 +102,22 @@ export function SQLPreviewModal({
     // Initialize edited task when modal opens or taskData changes
     useEffect(() => {
         if (open) {
+            setPickFase(false);
+            const propuesta = (task: any) =>
+                task.minutos > 0
+                    ? task
+                    : { ...task, minutos: estimateMinutes(task.fechaInicio, task.fechaFin) };
+
             if (taskData) {
-                // Convert ISO dates to DD/MM/YYYY if needed
-                const toDDMMYYYY = (dateStr: string): string => {
-                    if (/^\d{2}\/\d{2}\/\d{4}$/.test(dateStr)) return dateStr;
-                    return formatISOToSQLDate(dateStr) || dateStr;
-                };
-                setEditedTask({
+                setEditedTask(propuesta({
                     nombre: taskData.name || taskData.nombre,
-                    fechaInicio: toDDMMYYYY(taskData.fechaInicio),
-                    fechaFin: toDDMMYYYY(taskData.fechaFin),
-                    fechaEstimacion: taskData.fechaEstimacion ? toDDMMYYYY(taskData.fechaEstimacion) : '',
+                    fechaInicio: toDDMM(taskData.fechaInicio),
+                    fechaFin: toDDMM(taskData.fechaFin),
+                    fechaEstimacion: toDDMM(taskData.fechaEstimacion),
                     minutos: taskData.totalMinutes || taskData.minutos || 0,
                     usuario: config?.usuario || '',
-                    fase: fases ? config?.fase || '' : ''  // No pre-fill fase in sin-fases mode
-                });
+                    fase: lockedFase?.id ?? (fases ? config?.fase || '' : '')  // No pre-fill fase in sin-fases mode
+                }));
             } else {
                 // Initialize with defaults when taskData is null/undefined
                 const today = new Date();
@@ -100,18 +129,18 @@ export function SQLPreviewModal({
                 };
                 const nextWeek = new Date(today);
                 nextWeek.setDate(today.getDate() + 7);
-                setEditedTask({
+                setEditedTask(propuesta({
                     nombre: '',
                     fechaInicio: formatDate(today),
                     fechaFin: formatDate(nextWeek),
                     fechaEstimacion: formatDate(today),
                     minutos: 0,
                     usuario: config?.usuario || '',
-                    fase: fases ? config?.fase || '' : ''  // No pre-fill fase in sin-fases mode
-                });
+                    fase: lockedFase?.id ?? (fases ? config?.fase || '' : '')  // No pre-fill fase in sin-fases mode
+                }));
             }
         }
-    }, [open, taskData, config, fases]);
+    }, [open, taskData, config, fases, lockedFase]);
 
     // Fetch preview SQL from backend when editedTask changes
     const fetchPreview = useCallback(async () => {
@@ -169,6 +198,17 @@ export function SQLPreviewModal({
         }));
     };
 
+    // El input nativo devuelve aaaa-mm-dd; se guarda como dd/mm/aaaa. Si las horas
+    // siguen a 0 se proponen desde el calendario laboral configurado.
+    const handleDateChange = (field: 'fechaInicio' | 'fechaFin' | 'fechaEstimacion', isoDate: string) => {
+        setEditedTask((prev: any) => {
+            const next = { ...prev, [field]: toDDMM(isoDate) };
+            return next.minutos > 0
+                ? next
+                : { ...next, minutos: estimateMinutes(next.fechaInicio, next.fechaFin) };
+        });
+    };
+
     const handleMinutesChange = (hours: string) => {
         const val = hours === '' ? 0 : parseFloat(hours);
         const mins = Math.round(val * 60);
@@ -206,6 +246,21 @@ export function SQLPreviewModal({
                             <p className="text-sm text-muted-foreground">
                                 El proyecto y la fase se eligen al crear la tarea en la base de datos.
                             </p>
+                        ) : lockedFase && !pickFase ? (
+                            <div className="flex items-center gap-2" data-testid="locked-fase">
+                                <div className="flex-1 bg-muted/50 border rounded-md p-2 text-sm">
+                                    {lockedFase.label}
+                                </div>
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    onClick={() => setPickFase(true)}
+                                    disabled={isExecuting}
+                                >
+                                    Cambiar
+                                </Button>
+                            </div>
                         ) : !fases ? (
                             <SinFasesSelector
                                 config={config}
@@ -294,38 +349,41 @@ export function SQLPreviewModal({
                     <div className="p-4 bg-muted/30 rounded-lg border" data-testid="row-fechas">
                         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                             <div className="space-y-2">
-                                <Label className="flex items-center gap-2">
+                                <Label htmlFor="fecha-inicio" className="flex items-center gap-2">
                                     <Calendar className={`w-4 h-4 ${!isDateValid(editedTask?.fechaInicio) ? 'text-destructive' : ''}`} />
-                                    Fecha Inicio (DD/MM/AAAA)
+                                    Fecha Inicio
                                 </Label>
                                 <Input 
-                                    value={editedTask?.fechaInicio || ''} 
-                                    onChange={(e) => handleParamChange('fechaInicio', e.target.value)}
-                                    placeholder="DD/MM/AAAA"
+                                    id="fecha-inicio"
+                                    type="date"
+                                    value={toISO(editedTask?.fechaInicio)} 
+                                    onChange={(e) => handleDateChange('fechaInicio', e.target.value)}
                                     className={!isDateValid(editedTask?.fechaInicio) ? 'border-destructive' : ''}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label className="flex items-center gap-2">
+                                <Label htmlFor="fecha-fin" className="flex items-center gap-2">
                                     <Calendar className={`w-4 h-4 ${!isDateValid(editedTask?.fechaFin) ? 'text-destructive' : ''}`} />
-                                    Fecha Fin (DD/MM/AAAA)
+                                    Fecha Fin
                                 </Label>
                                 <Input 
-                                    value={editedTask?.fechaFin || ''} 
-                                    onChange={(e) => handleParamChange('fechaFin', e.target.value)}
-                                    placeholder="DD/MM/AAAA"
+                                    id="fecha-fin"
+                                    type="date"
+                                    value={toISO(editedTask?.fechaFin)} 
+                                    onChange={(e) => handleDateChange('fechaFin', e.target.value)}
                                     className={!isDateValid(editedTask?.fechaFin) ? 'border-destructive' : ''}
                                 />
                             </div>
                             <div className="space-y-2">
-                                <Label className="flex items-center gap-2">
+                                <Label htmlFor="fecha-estimacion" className="flex items-center gap-2">
                                     <Calendar className={`w-4 h-4 ${!isDateValid(editedTask?.fechaEstimacion) ? 'text-destructive' : ''}`} />
-                                    Fecha Estimación (DD/MM/AAAA)
+                                    Fecha Estimación
                                 </Label>
                                 <Input 
-                                    value={editedTask?.fechaEstimacion || ''} 
-                                    onChange={(e) => handleParamChange('fechaEstimacion', e.target.value)}
-                                    placeholder="DD/MM/AAAA"
+                                    id="fecha-estimacion"
+                                    type="date"
+                                    value={toISO(editedTask?.fechaEstimacion)} 
+                                    onChange={(e) => handleDateChange('fechaEstimacion', e.target.value)}
                                     className={!isDateValid(editedTask?.fechaEstimacion) ? 'border-destructive' : ''}
                                 />
                             </div>
@@ -338,6 +396,19 @@ export function SQLPreviewModal({
                             <Label className="flex items-center gap-2">
                                 <Clock className="w-4 h-4" />
                                 Horas Estimadas
+                                <Button
+                                    type="button"
+                                    variant="ghost"
+                                    size="sm"
+                                    className="ml-auto"
+                                    data-testid="recalcular-horas"
+                                    disabled={!isDateValid(editedTask?.fechaInicio) || !isDateValid(editedTask?.fechaFin)}
+                                    onClick={() =>
+                                        handleParamChange('minutos', estimateMinutes(editedTask.fechaInicio, editedTask.fechaFin))
+                                    }
+                                >
+                                    Calcular desde fechas
+                                </Button>
                             </Label>
                             <div className="flex items-center gap-2">
                                 <Input 

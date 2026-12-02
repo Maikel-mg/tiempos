@@ -6,6 +6,7 @@
 
 import { scheduleConfig } from '@/config/stores';
 import { parseHHMM } from '@/lib/format';
+import { formatDateToString } from './groupEntriesByWeek';
 
 interface ScheduleException {
   start: string;  // YYYY-MM-DD
@@ -65,6 +66,25 @@ export function getDailyTarget(date: string): number {
   }
 
   return defaultHours;
+}
+
+/**
+ * Horas previstas entre dos fechas (YYYY-MM-DD, ambas inclusive) según el
+ * calendario laboral: suma el target de cada día, fines de semana y
+ * excepciones incluidos.
+ */
+export function estimateHoursForRange(start: string, end: string): number {
+  const isDate = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value);
+  if (!isDate(start) || !isDate(end) || start > end) return 0;
+
+  const cursor = new Date(`${start}T12:00:00`);
+  const last = new Date(`${end}T12:00:00`);
+  let hours = 0;
+  while (cursor <= last) {
+    hours += getDailyTarget(formatDateToString(cursor));
+    cursor.setDate(cursor.getDate() + 1);
+  }
+  return Math.round(hours * 100) / 100;
 }
 
 /**

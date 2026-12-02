@@ -397,4 +397,111 @@ describe('ProcessSelectorButton', () => {
     const button = screen.getByRole('button', { name: /seleccionar proceso/i });
     expect(button.className).toContain('w-full');
   });
+
+  describe('navegación con teclado', () => {
+    beforeEach(() => {
+      vi.clearAllMocks();
+    });
+
+    function optionNames(): string[] {
+      return screen.getAllByRole('option').map((o) => o.textContent ?? '');
+    }
+
+    it('marca la primera opción como activa al abrir', async () => {
+      const user = userEvent.setup();
+      setupMockProcesses();
+
+      render(<ProcessSelectorButton value={null} onChange={vi.fn()} />);
+      await user.click(screen.getByRole('button', { name: /seleccionar proceso/i }));
+
+      await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(4));
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('mueve la opción activa con las flechas y la elige con Enter', async () => {
+      const user = userEvent.setup();
+      setupMockProcesses();
+      const onChange = vi.fn();
+
+      render(<ProcessSelectorButton value={null} onChange={onChange} />);
+      await user.click(screen.getByRole('button', { name: /seleccionar proceso/i }));
+      await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(4));
+
+      const searchInput = screen.getByPlaceholderText(/buscar por nombre/i);
+      searchInput.focus();
+
+      await user.keyboard('{ArrowDown}');
+      expect(screen.getAllByRole('option')[1]).toHaveAttribute('aria-selected', 'true');
+
+      await user.keyboard('{ArrowUp}');
+      expect(optionNames()[0]).toContain('Desarrollo Frontend');
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+
+      await user.keyboard('{End}');
+      expect(screen.getAllByRole('option')[3]).toHaveAttribute('aria-selected', 'true');
+
+      await user.keyboard('{Home}');
+      await user.keyboard('{ArrowDown}{Enter}');
+
+      expect(onChange).toHaveBeenCalledWith(
+        expect.objectContaining({ proceso: 102, nombre: 'Desarrollo Backend' })
+      );
+    });
+
+    it('no pasa del último elemento al bajar', async () => {
+      const user = userEvent.setup();
+      setupMockProcesses();
+
+      render(<ProcessSelectorButton value={null} onChange={vi.fn()} />);
+      await user.click(screen.getByRole('button', { name: /seleccionar proceso/i }));
+      await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(4));
+
+      screen.getByPlaceholderText(/buscar por nombre/i).focus();
+      await user.keyboard('{ArrowUp}');
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+
+      await user.keyboard('{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}{ArrowDown}');
+      expect(screen.getAllByRole('option')[3]).toHaveAttribute('aria-selected', 'true');
+    });
+
+    it('vuelve a la primera opción al filtrar', async () => {
+      const user = userEvent.setup();
+      setupMockProcesses();
+      const onChange = vi.fn();
+
+      render(<ProcessSelectorButton value={null} onChange={onChange} />);
+      await user.click(screen.getByRole('button', { name: /seleccionar proceso/i }));
+      await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(4));
+
+      await user.keyboard('{End}');
+      await user.type(screen.getByPlaceholderText(/buscar por nombre/i), 'testing');
+
+      await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(1));
+      expect(screen.getAllByRole('option')[0]).toHaveAttribute('aria-selected', 'true');
+
+      await user.keyboard('{Enter}');
+      expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ proceso: 201 }));
+    });
+
+    it('mantiene visible la opción activa al navegar', async () => {
+      const user = userEvent.setup();
+      setupMockProcesses();
+      const scrollSpy = vi.fn();
+      Element.prototype.scrollIntoView = scrollSpy;
+
+      try {
+        render(<ProcessSelectorButton value={null} onChange={vi.fn()} />);
+        await user.click(screen.getByRole('button', { name: /seleccionar proceso/i }));
+        await waitFor(() => expect(screen.getAllByRole('option')).toHaveLength(4));
+
+        screen.getByPlaceholderText(/buscar por nombre/i).focus();
+        scrollSpy.mockClear();
+        await user.keyboard('{ArrowDown}');
+
+        expect(scrollSpy).toHaveBeenCalledWith({ block: 'nearest' });
+      } finally {
+        delete (Element.prototype as Partial<Element>).scrollIntoView;
+      }
+    });
+  });
 });
