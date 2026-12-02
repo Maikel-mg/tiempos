@@ -5,7 +5,7 @@ import { TimeEntryEditorDialog } from '@/features/time-tracker/components/TimeEn
 import { useTimeTrackingSession, useTimeTrackingFlows } from '@/features/time-tracker/hooks/useTimeTrackingSession';
 import { SplitEntryDialog } from '@/features/time-tracker/components/SplitEntryDialog';
 import { SyncPanel } from '@/features/time-tracker/components/SyncPanel';
-import { SyncDayButton } from '../components/SyncDayButton';
+import { DaySyncMark } from '../components/DaySyncMark';
 import { getWorkdayStart } from '@/features/time-tracker/lib/schedule';
 import type { TimeEntry } from '@/features/time-tracker/types';
 import { useTimerView } from '@/features/time-tracker/hooks/useTimerView';
@@ -347,7 +347,7 @@ export function AgendaPage() {
             onSplit={split.handleSplitEntry}
             onApplyAll={applyMarcajesLote}
           />
-          {view === 'timeline' && <SyncDayButton entries={visibleEntries} onSyncDay={syncMany} label="Sincronizar período" />}
+          {view === 'timeline' && <DaySyncMark entries={visibleEntries} onSyncDay={syncMany} label="Sincronizar período" />}
         </PeriodBar>
         {sync.syncPanelOpen && (
           <SyncPanel
@@ -355,6 +355,7 @@ export function AgendaPage() {
             totalPendingCount={sync.pendingEntries.length}
             blockedCount={sync.blockedEntries.length}
             onSyncComplete={session.markSynced}
+            onClose={() => sync.setSyncPanelOpen(false)}
           />
         )}
         {view === 'calendar' ? (
@@ -407,6 +408,7 @@ export function AgendaPage() {
             dayMarcajesSlot={dayMarcajesSlot}
             actions={actions}
             onAdd={(day, startTime) => openComposer(day, startTime)}
+            onSyncDay={syncMany}
             onPickDay={(day) => {
               setCursor(toWorkday(day));
               setMode('day');

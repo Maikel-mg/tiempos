@@ -2,12 +2,10 @@ import { Plus } from 'lucide-react';
 import { formatDurationShort } from '@/lib/format';
 import { sortByStart, todayKey, totalSeconds, minutesToHHMM } from '../lib/planRange';
 import type { HourAxis } from '../hooks/useHourAxis';
-import type { DayCuadre } from '../lib/cuadre';
 import type { EntryActions } from '../types';
 import type { TimeEntry } from '@/features/time-tracker/types';
 import { CalendarEntryBlock } from './CalendarEntryBlock';
-import { DayCuadreMark } from './DayCuadreMark';
-import { SyncDayButton } from './SyncDayButton';
+import { DaySyncMark } from './DaySyncMark';
 
 export const HOUR_PX = 64;
 
@@ -17,8 +15,6 @@ interface CalendarDayColumnProps {
   label: string;
   entries: TimeEntry[];
   axis: HourAxis;
-  /** Resumen de cuadre del día, si tiene marcajes evaluables. */
-  cuadre?: DayCuadre;
   /** Acceso a los marcajes del día, en la cabecera. */
   dayMarcajesSlot?: (day: string) => React.ReactNode;
   timerEntryId?: string;
@@ -36,7 +32,6 @@ export function CalendarDayColumn({
   label,
   entries,
   axis,
-  cuadre,
   dayMarcajesSlot,
   timerEntryId,
   activeEntryId,
@@ -62,13 +57,13 @@ export function CalendarDayColumn({
         >
           <span className="flex items-center gap-1 truncate capitalize">
             <span className="truncate">{label}</span>
-            <DayCuadreMark cuadre={cuadre} />
           </span>
           <span className="block font-mono text-[10px] font-normal text-muted-foreground">
             {formatDurationShort(totalSeconds(dayEntries))}
           </span>
         </button>
         {dayMarcajesSlot?.(day)}
+        <DaySyncMark entries={dayEntries} onSyncDay={onSyncDay} />
         <button
           onClick={() => onAddAfterDay?.(day)}
           title="Añadir Registro de tiempo"
@@ -77,7 +72,6 @@ export function CalendarDayColumn({
         >
           <Plus className="h-3.5 w-3.5" />
         </button>
-        {onSyncDay && <SyncDayButton entries={dayEntries} onSyncDay={onSyncDay} label="" />}
       </div>
 
       <div

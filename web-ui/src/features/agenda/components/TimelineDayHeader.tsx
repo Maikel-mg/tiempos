@@ -1,14 +1,15 @@
 import { formatDayShort, todayKey } from '../lib/planRange';
 import type { HourAxis } from '../hooks/useHourAxis';
 import type { PlanMode } from '../lib/planRange';
-import type { DayCuadre } from '../lib/cuadre';
-import { DayCuadreMark } from './DayCuadreMark';
+import type { TimeEntry } from '@/features/time-tracker/types';
+import { DaySyncMark } from './DaySyncMark';
 
 interface TimelineDayHeaderProps {
   days: string[];
   mode: PlanMode;
   axis: HourAxis;
-  cuadresPorDia?: Map<string, DayCuadre>;
+  entries: TimeEntry[];
+  onSyncDay?: (ids: string[]) => void;
   /** Acceso a los marcajes de cada día. */
   dayMarcajesSlot?: (day: string) => React.ReactNode;
   onPickDay?: (day: string) => void;
@@ -19,15 +20,18 @@ interface TimelineDayHeaderProps {
  * horas del eje. Vive aparte porque es la única parte de la vista que crece con
  * cada indicador nuevo de la cabecera.
  */
-export function TimelineDayHeader({ days, mode, axis, cuadresPorDia, dayMarcajesSlot, onPickDay }: TimelineDayHeaderProps) {
+export function TimelineDayHeader({ days, mode, axis, entries, onSyncDay, dayMarcajesSlot, onPickDay }: TimelineDayHeaderProps) {
   const today = todayKey();
+  const syncMarkOf = (day: string) => (
+    <DaySyncMark entries={entries.filter((entry) => entry.date === day)} onSyncDay={onSyncDay} />
+  );
 
   return (
     <div className="flex border-b bg-muted/20">
       <div className="w-48 shrink-0 border-r px-3 py-1.5 text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         <span className="inline-flex items-center gap-1.5">
           Tarea
-          {mode === 'day' && <DayCuadreMark cuadre={cuadresPorDia?.get(days[0])} />}
+          {mode === 'day' && syncMarkOf(days[0])}
           {mode === 'day' && dayMarcajesSlot?.(days[0])}
         </span>
       </div>
@@ -46,9 +50,9 @@ export function TimelineDayHeader({ days, mode, axis, cuadresPorDia, dayMarcajes
                   }`}
                 >
                   {formatDayShort(day)}
-                  <DayCuadreMark cuadre={cuadresPorDia?.get(day)} />
                 </button>
                 {dayMarcajesSlot?.(day)}
+                {syncMarkOf(day)}
               </span>
             ))
           : axis.hours.map((hour) => (

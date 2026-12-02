@@ -588,23 +588,23 @@ describe('AgendaPage — sincronizar el día', () => {
 
   it('solo ofrece el botón cuando hay pendientes y cuenta los del día', () => {
     mockSession([entry('a', '2026-06-10', '09:00', '10:00', 'Pendiente')]);
-    const { container } = renderPage();
+    renderPage();
 
-    expect(container.textContent).toContain('Sincronizar día (1)');
+    expect(screen.getByRole('button', { name: '1 sin sincronizar' })).toBeInTheDocument();
   });
 
-  it('no aparece si todo el día está sincronizado', () => {
+  it('no ofrece sincronizar si todo el día está sincronizado', () => {
     mockSession([{ ...entry('a', '2026-06-10', '09:00', '10:00', 'Hecho'), synced: true }]);
-    const { container } = renderPage();
+    renderPage();
 
-    expect(container.textContent).not.toContain('Sincronizar día');
+    expect(screen.getByRole('img', { name: /todo sincronizado/ })).toBeInTheDocument();
   });
 
   it('abre el panel de sincronización existente', async () => {
     mockSession([entry('a', '2026-06-10', '09:00', '10:00', 'En la base de datos')]);
     renderPage();
 
-    await userEvent.click(screen.getByRole('button', { name: /Sincronizar día/i }));
+    await userEvent.click(screen.getByRole('button', { name: '1 sin sincronizar' }));
 
     // El título del panel cuenta lo que se va a sincronizar.
     expect(await screen.findByText(/Sincronizar 1 registros/i)).toBeInTheDocument();
@@ -617,7 +617,7 @@ describe('AgendaPage — sincronizar el día', () => {
     ]);
     renderPage();
 
-    const boton = screen.getByRole('button', { name: /Sincronizar día/i });
+    const boton = screen.getByRole('button', { name: /2 sin sincronizar/ });
     expect(boton.getAttribute('title')).toContain('1 con Tarea local');
 
     await userEvent.click(boton);
@@ -804,13 +804,13 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
     await userEvent.click(screen.getByLabelText('Período anterior'));
 
     // Vista Agenda (la de entrada).
-    expect(screen.getAllByLabelText('descuadrado con marcajes').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /fuera de su franja fichada/ }).length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('tab', { name: 'Calendario' }));
-    expect(screen.getAllByLabelText('descuadrado con marcajes').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /fuera de su franja fichada/ }).length).toBeGreaterThan(0);
 
     await userEvent.click(screen.getByRole('tab', { name: 'Timeline' }));
-    expect(screen.getAllByLabelText('descuadrado con marcajes').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('button', { name: /fuera de su franja fichada/ }).length).toBeGreaterThan(0);
   });
 
   it('el día de hoy queda fuera del cuadre aunque tenga marcajes', () => {
@@ -819,7 +819,7 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
 
     renderPage();
 
-    expect(screen.queryAllByLabelText('descuadrado con marcajes')).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: /fuera de su franja fichada/ })).toHaveLength(0);
   });
 
   it('sin marcajes y sin red los días se quedan sin información, sin error bloqueante', () => {
@@ -830,7 +830,7 @@ describe('AgendaPage — cuadre con los marcajes de la intranet', () => {
     fireEvent.keyDown(window, { key: 'ArrowLeft' });
 
     expect(container.textContent).not.toContain('Network Error');
-    expect(screen.queryAllByLabelText('descuadrado con marcajes')).toHaveLength(0);
+    expect(screen.queryAllByRole('button', { name: /fuera de su franja fichada/ })).toHaveLength(0);
   });
 
   it('abre los marcajes del día desde la cabecera, sin abrir el popup de período', async () => {

@@ -24,6 +24,7 @@ function goalTone(balance: number, target: number): { className: string; label: 
 interface TimelineViewProps extends PlanViewProps {
   /** Abre el compositor con la Tarea del carril ya elegida. */
   onAdd?: (day: string, startTime: string, preset?: { proceso: number; nombre: string }) => void;
+  onSyncDay?: (ids: string[]) => void;
 }
 
 /**
@@ -35,7 +36,7 @@ interface TimelineViewProps extends PlanViewProps {
  * esa Tarea ese día. La fila de totales cierra la vista en ambos modos con lo
  * registrado y el balance frente al objetivo del día.
  */
-export function TimelineView({ entries, days, mode, workdayStart, cuadresPorDia, dayMarcajesSlot, ...laneProps }: TimelineViewProps) {
+export function TimelineView({ entries, days, mode, workdayStart, dayMarcajesSlot, onSyncDay, ...laneProps }: TimelineViewProps) {
   const lanes = taskLanes(entries);
   const axis = useHourAxis(entries, workdayStart);
 
@@ -73,7 +74,8 @@ export function TimelineView({ entries, days, mode, workdayStart, cuadresPorDia,
         days={days}
         mode={mode}
         axis={axis}
-        cuadresPorDia={cuadresPorDia}
+        entries={entries}
+        onSyncDay={onSyncDay}
         dayMarcajesSlot={dayMarcajesSlot}
         onPickDay={laneProps.onPickDay}
       />

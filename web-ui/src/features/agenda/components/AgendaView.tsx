@@ -4,8 +4,7 @@ import { gapsOf, sortByStart, todayKey, totalSeconds } from '../lib/planRange';
 import { formatDayLong } from '../lib/planRange';
 import type { PlanViewProps } from '../types';
 import { AgendaEntryRow } from './AgendaEntryRow';
-import { DayCuadreMark } from './DayCuadreMark';
-import { SyncDayButton } from './SyncDayButton';
+import { DaySyncMark } from './DaySyncMark';
 
 interface AgendaViewProps extends PlanViewProps {
   /** Abre el compositor en un hueco concreto, con las horas ya puestas. */
@@ -29,7 +28,6 @@ export function AgendaView({
   entries,
   days,
   mode,
-  cuadresPorDia,
   dayMarcajesSlot,
   timerEntryId,
   activeEntryId,
@@ -70,9 +68,6 @@ export function AgendaView({
                     hoy
                   </span>
                 )}
-                <span className="ml-2 align-middle">
-                  <DayCuadreMark cuadre={cuadresPorDia?.get(day)} />
-                </span>
                 <span className="ml-1 align-middle">
                   {dayMarcajesSlot?.(day)}
                 </span>
@@ -88,7 +83,7 @@ export function AgendaView({
                 >
                   <Plus className="h-3 w-3" /> añadir
                 </button>
-                {onSyncDay && <SyncDayButton entries={dayEntries} onSyncDay={onSyncDay} />}
+                <DaySyncMark entries={dayEntries} onSyncDay={onSyncDay} />
               </div>
             </header>
 

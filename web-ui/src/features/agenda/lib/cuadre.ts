@@ -131,16 +131,6 @@ export function cuadrarDia({ day, today, times, ignored, entries }: CuadrarDiaIn
   return { ...base, desajustes, status: descuadra ? 'descuadrado' : 'cuadra' };
 }
 
-/** Un día con marca es un día evaluable: el resto se pinta como siempre. */
-export function hasMark(cuadre: DayCuadre): boolean {
-  return (
-    cuadre.status === 'cuadra' ||
-    cuadre.status === 'descuadrado' ||
-    cuadre.status === 'sin-marcajes-validos' ||
-    cuadre.status === 'ignorado'
-  );
-}
-
 /** Etiqueta corta de la marca, para el indicador y su texto accesible. */
 export const DAY_CUADRE_LABEL: Record<DayCuadreStatus, string> = {
   hoy: 'hoy queda fuera del cuadre',
