@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { toast } from 'sonner';
 import { TimeTrackerBar } from '@/features/time-tracker/components/TimeTrackerBar';
 import { TimeEntryEditorDialog } from '@/features/time-tracker/components/TimeEntryEditorDialog';
 import { useTimeTrackingSession, useTimeTrackingFlows } from '@/features/time-tracker/hooks/useTimeTrackingSession';
@@ -58,7 +59,7 @@ import {
  */
 export function AgendaPage() {
   const session = useTimeTrackingSession();
-  const { entries, createEntry, updateEntry, timer, editor } = session;
+  const { entries, createEntry, updateEntry, timer, editor, markUnsynced } = session;
 
   const [cursor, setCursor] = useState(() => toWorkday(todayKey()));
   const [composer, setComposer] = useState<ComposerSlot | null>(null);
@@ -84,6 +85,12 @@ export function AgendaPage() {
     onSplitTimer: split.handleSplitTimer,
     timerSplitReason: timerSplitDisabledReason,
     onSync: sync.handleSyncEntry,
+    onUnsync: async (entry: TimeEntry) => {
+      await markUnsynced([entry.id]);
+      toast('Registro desbloqueado', {
+        description: 'Borra su imputación en SQL Server antes de volver a sincronizarlo.',
+      });
+    },
     onDelete: editor.remove,
   };
   const allEntries = useMemo(

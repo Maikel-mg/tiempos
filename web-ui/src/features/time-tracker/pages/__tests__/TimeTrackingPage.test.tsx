@@ -97,6 +97,7 @@ function setupMocks(options: { stopResult?: unknown; crossingResult?: ReturnType
     splitEntry: vi.fn(),
     splitRunningTimer: vi.fn(),
     markSynced: vi.fn(),
+    markUnsynced: vi.fn(),
     refresh: mockRefresh,
     getEntriesByDateRange: vi.fn(),
   });

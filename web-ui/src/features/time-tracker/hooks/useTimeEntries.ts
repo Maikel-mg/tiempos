@@ -125,6 +125,17 @@ export function useTimeEntries() {
   }, []);
 
   /**
+   * Vuelve a dejar Registros como pendientes: deshace una sincronización.
+   * No toca la base de datos: la imputación sigue allí y hay que borrarla aparte.
+   */
+  const markUnsynced = useCallback(async (ids: string[]): Promise<void> => {
+    await indexedDBStorage.markAsUnsynced(ids);
+    setEntries((prev) =>
+      prev.map((e) => (ids.includes(e.id) ? { ...e, synced: false, syncedAt: undefined } : e))
+    );
+  }, []);
+
+  /**
    * Obtiene entradas filtradas por rango de fechas.
    */
   const getEntriesByDateRange = useCallback(async (
@@ -143,6 +154,7 @@ export function useTimeEntries() {
     splitEntry,
     splitRunningTimer,
     markSynced,
+    markUnsynced,
     refresh: loadEntries,
     getEntriesByDateRange
   };

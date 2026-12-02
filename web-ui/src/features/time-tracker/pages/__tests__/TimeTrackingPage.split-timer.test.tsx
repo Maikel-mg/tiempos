@@ -46,6 +46,7 @@ function mockEntries(splitRunningTimer: ReturnType<typeof vi.fn>) {
     splitEntry: vi.fn(),
     splitRunningTimer,
     markSynced: vi.fn(),
+    markUnsynced: vi.fn(),
     refresh: vi.fn(),
     getEntriesByDateRange: vi.fn(),
   });
@@ -246,6 +247,7 @@ describe('TimeTrackingPage — dividir el timer en curso', () => {
       splitEntry,
       splitRunningTimer: vi.fn(),
       markSynced: vi.fn(),
+      markUnsynced: vi.fn(),
       refresh: vi.fn(),
       getEntriesByDateRange: vi.fn(),
     });

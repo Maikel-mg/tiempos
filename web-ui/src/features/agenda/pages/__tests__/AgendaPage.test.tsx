@@ -50,6 +50,7 @@ function mockSession(entries: TimeEntry[]) {
     splitEntry: vi.fn(),
     splitRunningTimer: vi.fn(),
     markSynced: vi.fn(),
+    markUnsynced: vi.fn(),
   } as unknown as ReturnType<typeof useTimeEntries>);
   vi.mocked(useTimer).mockReturnValue({
     isRunning: false,

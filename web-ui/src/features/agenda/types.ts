@@ -35,6 +35,8 @@ export interface EntryActions {
   /** Motivo por el que el Timer en curso no se puede dividir. */
   timerSplitReason?: string;
   onSync?: (entry: TimeEntry) => void;
+  /** Deshace la sincronización en local: el Registro vuelve a estar pendiente. */
+  onUnsync?: (entry: TimeEntry) => void;
   onDelete?: (id: string) => void;
 }
 

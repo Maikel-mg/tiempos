@@ -226,6 +226,15 @@ export class IndexedDBStorage implements StorageStrategy {
     );
   }
 
+  async markAsUnsynced(ids: string[]): Promise<void> {
+    await db.timeEntries.bulkUpdate(
+      ids.map(id => ({
+        key: id,
+        changes: { synced: false, syncedAt: undefined }
+      }))
+    );
+  }
+
   /**
    * Escribe varias entradas en una sola transacción: todas o ninguna.
    * Se usa `put` en las dos porque la mitad recortada ya existe y la nueva no.

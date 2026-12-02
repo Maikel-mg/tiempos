@@ -13,6 +13,8 @@ export interface StorageStrategy {
   updateEntry(entry: TimeEntry): Promise<void>;
   deleteEntry(id: string): Promise<void>;
   markAsSynced(ids: string[], syncedAt: string): Promise<void>;
+  /** Vuelve a dejar los Registros como pendientes de sincronizar. */
+  markAsUnsynced(ids: string[]): Promise<void>;
 
   /**
    * Escribe varias entradas de una vez y de forma atómica: o se escriben todas o

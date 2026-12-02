@@ -1,4 +1,4 @@
-import { Copy, Database, MoreVertical, Pencil, Play, Split, Trash2 } from 'lucide-react';
+import { Copy, Database, MoreVertical, Pencil, Play, RotateCcw, Split, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -66,7 +66,12 @@ export function EntryActionsMenu({ entry, actions, className }: EntryActionsMenu
           <Split className="h-4 w-4" />
           {split.visible && split.enabled ? 'Dividir' : `Dividir · ${splitReason}`}
         </DropdownMenuItem>
-        {!entry.synced && (
+        {entry.synced ? (
+          <DropdownMenuItem onClick={() => actions.onUnsync?.(entry)}>
+            <RotateCcw className="h-4 w-4" />
+            Deshacer sincronización
+          </DropdownMenuItem>
+        ) : (
           <DropdownMenuItem onClick={() => actions.onSync?.(entry)}>
             <Database className="h-4 w-4" />
             Sincronizar

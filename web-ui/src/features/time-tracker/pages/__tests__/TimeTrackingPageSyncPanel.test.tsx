@@ -53,6 +53,7 @@ function setupMocks(entries: TimeEntry[] = []) {
     splitEntry: vi.fn(),
     splitRunningTimer: vi.fn(),
     markSynced: mockMarkSynced,
+    markUnsynced: vi.fn(),
     refresh: vi.fn(),
     getEntriesByDateRange: vi.fn(),
   });
