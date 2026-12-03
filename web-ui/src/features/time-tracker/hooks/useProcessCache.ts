@@ -13,6 +13,12 @@ import type { Proceso } from '../types';
  */
 const STALE_TIME_MS = 5 * 60_000;
 
+/** Rango de días `YYYY-MM-DD` (inclusivo) para acotar la lista a un mes. */
+export interface ProcessMonth {
+  start: string;
+  end: string;
+}
+
 interface ProcessesData {
   remotos: Proceso[];
   /** true si la última carga no pudo hablar con la BD y se usó la caché local. */
@@ -33,7 +39,7 @@ async function readCache<T>(read: () => Promise<T>, fallback: T): Promise<T> {
   }
 }
 
-async function loadProcesses(usuario: string): Promise<ProcessesData> {
+async function loadProcesses(usuario: string, month?: ProcessMonth): Promise<ProcessesData> {
   if (!usuario) {
     return { remotos: [], offline: false, error: null };
   }
@@ -48,12 +54,16 @@ async function loadProcesses(usuario: string): Promise<ProcessesData> {
         database: dbConf?.database,
         username: dbConf?.username,
         password: dbConf?.password,
+        // Sólo al mirar otro mes: sin fechas el SP devuelve todo lo abierto.
+        startDate: month?.start,
+        endDate: month?.end,
       }
     );
 
     if (response.success && response.data?.success) {
       const remotos = response.data.data || [];
-      await readCache(() => indexedDBStorage.upsertProcesos(remotos), undefined);
+      // La caché es la lista del mes en curso: un mes suelto no la reemplaza.
+      if (!month) await readCache(() => indexedDBStorage.upsertProcesos(remotos), undefined);
       return { remotos, offline: false, error: null };
     }
 
@@ -77,8 +87,11 @@ async function loadProcesses(usuario: string): Promise<ProcessesData> {
  * Pinta de inmediato lo que hay guardado en el navegador (última lista de la BD +
  * tareas creadas sin conexión) y sólo después habla con la BD, así abrir el
  * selector no cuesta un round-trip. Sin conexión se queda con la caché.
+ *
+ * Con `month` (Mis Tareas mirando otro mes) pide a la BD el mes elegido; la caché
+ * sólo guarda la lista del mes en curso, así que sin conexión se muestra eso.
  */
-export function useProcessCache() {
+export function useProcessCache(month?: ProcessMonth) {
   const usuario = wizardConfig.get()?.usuario ?? '';
   const [cacheados, setCacheados] = useState<Proceso[]>([]);
   const [locales, setLocales] = useState<Proceso[]>([]);
@@ -93,8 +106,8 @@ export function useProcessCache() {
   }, [loadLocal]);
 
   const { data, isPending, refetch } = useQuery({
-    queryKey: ['processes', usuario],
-    queryFn: () => loadProcesses(usuario),
+    queryKey: ['processes', usuario, month?.start ?? null],
+    queryFn: () => loadProcesses(usuario, month),
     staleTime: STALE_TIME_MS,
   });
 
@@ -102,6 +115,8 @@ export function useProcessCache() {
     () => [
       ...locales,
       // Si la BD falló se sigue mostrando la última lista guardada en el navegador.
+      // La caché acumula las tareas vistas (nunca borra) y no guarda fechas, así
+      // que con otro mes elegido tampoco se puede acotar.
       ...(data && !data.offline ? data.remotos : cacheados),
     ],
     [locales, data, cacheados]

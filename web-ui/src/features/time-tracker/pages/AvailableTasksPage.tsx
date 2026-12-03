@@ -1,5 +1,5 @@
 import { useState, useMemo, useCallback, useRef, useEffect } from 'react';
-import { ListTodo, Loader2, RefreshCw, AlertCircle, Plus, Inbox, UploadCloud, WifiOff, Trash2, Copy } from 'lucide-react';
+import { ListTodo, Loader2, RefreshCw, AlertCircle, Plus, Inbox, UploadCloud, WifiOff, Trash2, Copy, ChevronLeft, ChevronRight } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
@@ -8,7 +8,7 @@ import { DataTable, ColumnDef } from '@/components/ui/data-table';
 import { SQLPreviewModal } from '@/components/SQLPreviewModal';
 import { useCreateProcess } from '@/features/process-management/mutations/useCreateProcess';
 import type { CreateProcessDTO } from '@/features/process-management/types';
-import { useProcessCache } from '../hooks/useProcessCache';
+import { useProcessCache, type ProcessMonth } from '../hooks/useProcessCache';
 import { useTimeEntries } from '../hooks/useTimeEntries';
 import { deleteLocalTask, saveLocalTask, TaskHasEntriesError } from '../services/localTasksService';
 import { computeTaskHours } from '../lib/computeTaskHours';
@@ -204,7 +204,21 @@ const buildColumns = ({
 ];
 
 export function AvailableTasksPage() {
-  const { processes, loading, error, offline, refresh } = useProcessCache();
+  /** Mes que se mira: 0 = el actual, negativo = anteriores (para copiar tareas). */
+  const [monthOffset, setMonthOffset] = useState(0);
+  const monthRange = useMemo(() => {
+    const ref = new Date();
+    ref.setMonth(ref.getMonth() + monthOffset, 1);
+    return resolvePeriodRange('month', undefined, ref);
+  }, [monthOffset]);
+  const monthParam = useMemo<ProcessMonth | undefined>(
+    () =>
+      monthOffset === 0
+        ? undefined
+        : { start: monthRange.startStr, end: monthRange.endStr },
+    [monthOffset, monthRange]
+  );
+  const { processes, loading, error, offline, refresh } = useProcessCache(monthParam);
   const [showAll, setShowAll] = useState(false);
   const [columnVisibility, setColumnVisibility] = useState<Record<string, boolean>>(
     () => Object.fromEntries(columnDefinitions.map((c) => [c.id, c.visible]))
@@ -241,14 +255,13 @@ export function AvailableTasksPage() {
     }
   }, [refresh, showEntries]);
 
-  // Las horas se calculan sobre el mes en curso, igual que las tareas listadas.
+  // Las horas se calculan sobre el mes que se está mirando, igual que las tareas listadas.
   const { byTaskId: hoursByTaskId, grandTotalSeconds } = useMemo(() => {
-    const month = resolvePeriodRange('month');
     const monthEntries = entries.filter(
-      (e) => e.date >= month.startStr && e.date <= month.endStr
+      (e) => e.date >= monthRange.startStr && e.date <= monthRange.endStr
     );
     return computeTaskHours(monthEntries);
-  }, [entries]);
+  }, [entries, monthRange]);
 
   const columns = useMemo(
     () =>
@@ -394,6 +407,8 @@ export function AvailableTasksPage() {
             Se muestra la última lista de tareas guardada en este equipo. Puedes crear tareas y
             registrar tiempos: se guardan en local y se crean en la base de datos cuando recuperes la
             conexión (VPN).
+            {monthOffset !== 0 &&
+              ' Sin conexión no se pueden consultar otros meses: la lista es todo lo guardado en este equipo.'}
           </AlertDescription>
         </Alert>
       )}
@@ -433,7 +448,7 @@ export function AvailableTasksPage() {
         </div>
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-3 flex-wrap">
             <Switch
               id="department-filter"
               checked={showAll}
@@ -442,6 +457,35 @@ export function AvailableTasksPage() {
             <label htmlFor="department-filter" className="text-sm text-muted-foreground cursor-pointer">
               {showAll ? 'Todos los departamentos' : 'Mi departamento'}
             </label>
+            <div className="ml-auto flex items-center gap-1">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMonthOffset((offset) => offset - 1)}
+                title="Mes anterior"
+                aria-label="Mes anterior"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <span className="min-w-[9rem] text-center text-sm capitalize tabular-nums">
+                {monthRange.start.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' })}
+              </span>
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={() => setMonthOffset((offset) => offset + 1)}
+                disabled={monthOffset >= 0}
+                title="Mes siguiente"
+                aria-label="Mes siguiente"
+              >
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+              {monthOffset !== 0 && (
+                <Button variant="outline" size="sm" onClick={() => setMonthOffset(0)}>
+                  Este mes
+                </Button>
+              )}
+            </div>
           </div>
             <DataTable
               columns={columns}

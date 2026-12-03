@@ -84,6 +84,30 @@ describe('sp-builder', () => {
       const query = buildProcessesQuery({ usured: '  MG01  ' });
       expect(query).toContain("@pUsured = 'MG01'");
     });
+
+    test('omits @pWhere when no dates are given', () => {
+      expect(buildProcessesQuery({ usured: 'MG01' })).not.toContain('@pWhere');
+    });
+
+    test('reads the view directly for a past month, without the closed-task filter', () => {
+      const query = buildProcessesQuery({
+        usured: 'MG01',
+        startDate: '2026-11-01',
+        endDate: '2026-11-30',
+      });
+      expect(query).toContain('FROM vwNETTiempos_DptoClteProyFaseProc');
+      expect(query).toContain("CONVERT(date, FechaIniPrevista) BETWEEN '20261101' AND '20261130'");
+      // El SP filtra FechaFinReal IS NULL: las tareas de meses pasados están cerradas.
+      expect(query).not.toContain('FechaFinReal');
+      expect(query).not.toContain('spNETTiempos_SEL_TraerProcesos');
+      expect(query).toContain("UsuredTecnico = 'MG01'");
+    });
+
+    test('rejects a malformed date instead of building broken SQL', () => {
+      expect(() =>
+        buildProcessesQuery({ usured: 'MG01', startDate: '01/01/2026', endDate: '2026-01-31' }),
+      ).toThrow();
+    });
   });
 
   describe('buildMarcajesQuery', () => {

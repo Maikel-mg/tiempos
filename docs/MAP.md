@@ -46,7 +46,7 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Panel de progreso del periodo | `web-ui/src/features/time-tracker/components/PeriodProgressPanel.tsx` |
 | Servicio de entradas (persistencia) | `web-ui/src/features/time-tracker/services/timeTrackingService.ts` |
 | Importar historial desde JSON (Ajustes) | `web-ui/src/features/time-tracker/components/ImportEntriesCard.tsx`, `lib/parseImportEntries.ts` |
-| Pantalla Mis Tareas: tareas disponibles, horas del mes, alta local y duplicar como plantilla | `web-ui/src/features/time-tracker/pages/AvailableTasksPage.tsx`, `hooks/useDuplicateTaskShortcut.ts` |
+| Pantalla Mis Tareas: tareas disponibles, horas del mes, navegación a meses anteriores, alta local y duplicar como plantilla | `web-ui/src/features/time-tracker/pages/AvailableTasksPage.tsx`, `hooks/useDuplicateTaskShortcut.ts` |
 | Alta/duplicado de tarea: formulario, vista previa SQL y fase fijada | `web-ui/src/components/SQLPreviewModal.tsx` |
 | Sincronización con SQL Server (UI) | `web-ui/src/features/time-tracker/components/SyncPanel.tsx` |
 | Sincronización con SQL Server (validación) | `web-ui/src/features/sync-validator/index.ts` |

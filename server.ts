@@ -376,7 +376,7 @@ app.post('/api/projects-tree', async (req: Request, res: Response) => {
 // ============================================
 
 app.post('/api/processes', async (req: Request, res: Response) => {
-  const { usured, server, database, username, password } = req.body;
+  const { usured, server, database, username, password, startDate, endDate } = req.body;
 
   if (!usured || usured.trim() === '') {
     res.status(400).json({
@@ -387,7 +387,7 @@ app.post('/api/processes', async (req: Request, res: Response) => {
   }
 
 try {
-    const query = buildProcessesQuery({ usured });
+    const query = buildProcessesQuery({ usured, startDate, endDate });
 
     const result = await executeQueryRaw(req.body as DbConnectionParams, query);
     const rows = Array.isArray(result) && Array.isArray(result[0]) ? result[0] : (Array.isArray(result) ? result : []);

@@ -97,6 +97,38 @@ describe('useProcessCache', () => {
     });
   });
 
+  it('scopes the fetch to a month and leaves the cache alone', async () => {
+    mockWizardGet.mockReturnValue({ usuario: 'MG01' });
+    mockApiClientPost.mockResolvedValue({ success: true, data: { success: true, data: PROCESOS } });
+
+    const { result } = renderHook(
+      () => useProcessCache({ start: '2026-01-01', end: '2026-01-31' }),
+      {
+        wrapper: ({ children }: { children: ReactNode }) =>
+          createElement(QueryClientProvider, {
+            client: new QueryClient({ defaultOptions: { queries: { retry: false } } }),
+            children,
+          }),
+      }
+    );
+
+    await waitFor(() => {
+      expect(result.current.loading).toBe(false);
+    });
+
+    expect(mockApiClientPost).toHaveBeenCalledWith('/processes', {
+      usured: 'MG01',
+      server: 'test-server',
+      database: 'test-db',
+      username: 'test-user',
+      password: 'test-pass',
+      startDate: '2026-01-01',
+      endDate: '2026-01-31',
+    });
+    expect(result.current.processes).toHaveLength(2);
+    expect(mockStorage.upsertProcesos).not.toHaveBeenCalled();
+  });
+
   it('returns empty processes without fetch when usuario is empty', async () => {
     mockWizardGet.mockReturnValue({ usuario: '' });
 

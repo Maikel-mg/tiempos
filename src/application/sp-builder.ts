@@ -45,9 +45,43 @@ export function buildProjectsTreeQuery(params: {
   return `SET LANGUAGE Spanish; SET DATEFORMAT dmy; EXEC spNETProyectos_TreeProyectos @pClientes = ${codCliSql}, @pProyectos = ${proyectoSql}, @pFecha = ${fechaSql}, @pModo = ${pModo};`;
 }
 
-export function buildProcessesQuery(params: { usured: string }): string {
-  const usuredSanitized = params.usured.trim().replace(/'/g, "''");
-  return `SET LANGUAGE Spanish; SET DATEFORMAT dmy; EXEC spNETTiempos_SEL_TraerProcesos @pUsured = '${usuredSanitized}';`;
+/** YYYYMMDD sin separadores: inambiguo contra datetime en cualquier DATEFORMAT. */
+function toYYYYMMDD(isoDate: string): string {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) throw new Error(`Fecha inválida: ${isoDate}`);
+  return isoDate.replace(/-/g, '');
+}
+
+/**
+ * Tareas del usuario para registrar tiempos.
+ *
+ * Sin fechas, el SP devuelve las tareas abiertas (`FechaFinReal IS NULL`), que es
+ * lo que ofrece el tracker. Con startDate/endDate (YYYY-MM-DD, inclusivas) se
+ * miran las de un mes pasado: esas ya están cerradas y el SP las excluye siempre
+ * con un `AND` fijo que `@pWhere` no puede deshacer, así que se lee la misma vista
+ * sin ese filtro con las columnas que el propio SP y `server.ts` ya usan.
+ * CONVERT(date, ...) evita perder las del último día por la hora.
+ */
+export function buildProcessesQuery(params: {
+  usured: string;
+  startDate?: string;
+  endDate?: string;
+}): string {
+  const usured = params.usured.trim().replace(/'/g, "''");
+
+  if (params.startDate && params.endDate) {
+    const desde = toYYYYMMDD(params.startDate);
+    const hasta = toYYYYMMDD(params.endDate);
+    return `SET LANGUAGE Spanish; SET DATEFORMAT dmy;
+SELECT NProceso, NomProceso, NFase, NomFase, NProyecto, NomProyecto, CodCli, NomCliente, IdDpto, NomDepartamento, Disciplina
+FROM vwNETTiempos_DptoClteProyFaseProc
+WHERE CONVERT(date, FechaIniPrevista) BETWEEN '${desde}' AND '${hasta}'
+    AND (AsignarTecnicos = 0
+        OR NProceso IN (SELECT Proceso FROM ProyectosFasesProcesosTecnicos WHERE UsuredTecnico = '${usured}')
+        OR UsuredResPrev = '${usured}')
+ORDER BY NProceso DESC;`;
+  }
+
+  return `SET LANGUAGE Spanish; SET DATEFORMAT dmy; EXEC spNETTiempos_SEL_TraerProcesos @pUsured = '${usured}';`;
 }
 
 /** El SP de marcajes espera las fechas como YYMMDD sin separadores. */
