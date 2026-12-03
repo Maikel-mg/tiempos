@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { act, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { AvailableTasksPage } from '../AvailableTasksPage';
@@ -276,6 +276,31 @@ describe('AvailableTasksPage', () => {
 
     render(<AvailableTasksPage />);
     expect(screen.getByRole('button', { name: /crear tarea/i })).toBeDefined();
+  });
+
+  it('moves to the previous month with ArrowLeft', async () => {
+    vi.mocked(useProcessCache).mockReturnValue({
+      processes: mockProcesses,
+      loading: false,
+      error: null,
+      refresh: vi.fn(),
+      offline: false,
+    });
+    const label = (monthsAgo: number) => {
+      const date = new Date();
+      date.setMonth(date.getMonth() - monthsAgo, 1);
+      return date.toLocaleDateString('es-ES', { month: 'long', year: 'numeric' });
+    };
+
+    render(<AvailableTasksPage />);
+    expect(screen.getByText(label(0))).toBeDefined();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }));
+    });
+
+    expect(screen.getByText(label(1))).toBeDefined();
+    expect(screen.getByRole('button', { name: /este mes/i })).toBeDefined();
   });
 
   it('opens SQLPreviewModal when "Crear tarea" is clicked', async () => {

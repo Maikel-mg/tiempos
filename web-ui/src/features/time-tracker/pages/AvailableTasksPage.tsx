@@ -290,6 +290,10 @@ export function AvailableTasksPage() {
     containerRef: tableRef,
     items: filteredProcesses,
     getRowId: (item) => String(item.proceso),
+    // El mes se mueve con las flechas, como el período de la Agenda. Nunca al futuro:
+    // el mes siguiente traería tareas que todavía podrían no existir.
+    onCollapse: () => setMonthOffset((offset) => offset - 1),
+    onExpand: () => setMonthOffset((offset) => Math.min(offset + 1, 0)),
   });
 
   // Auto-focus first table row on mount
