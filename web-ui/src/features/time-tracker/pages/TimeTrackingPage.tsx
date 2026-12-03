@@ -277,6 +277,7 @@ export function TimeTrackingPage() {
             totalPendingCount={pendingEntries.length}
             blockedCount={blockedEntries.length}
             onSyncComplete={markSynced}
+            onClose={() => setSyncPanelOpen(false)}
           />
         )}
 

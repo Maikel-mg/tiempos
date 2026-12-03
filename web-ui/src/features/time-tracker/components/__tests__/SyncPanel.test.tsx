@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { useState } from 'react';
 import '@testing-library/jest-dom';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
@@ -71,6 +72,7 @@ describe('SyncPanel', () => {
         selectedEntries={[makeEntry({ id: 'e1' }), makeEntry({ id: 'e2' })]}
         totalPendingCount={2}
         onSyncComplete={vi.fn()}
+          onClose={vi.fn()}
       />
     );
 
@@ -95,6 +97,7 @@ describe('SyncPanel', () => {
         selectedEntries={[makeEntry({ id: 'e1' }), makeEntry({ id: 'e2' })]}
         totalPendingCount={2}
         onSyncComplete={onSyncComplete}
+          onClose={vi.fn()}
       />
     );
 
@@ -125,15 +128,17 @@ describe('SyncPanel', () => {
         selectedEntries={[makeEntry({ id: 'e1' }), makeEntry({ id: 'e2' })]}
         totalPendingCount={2}
         onSyncComplete={onSyncComplete}
+          onClose={vi.fn()}
       />
     );
 
     await user.click(screen.getByRole('button', { name: /ejecutar en bbdd/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Sincronización exitosa/)).toBeInTheDocument();
+      expect(screen.getByText(/1 de 2 sincronizados/)).toBeInTheDocument();
     });
 
+    expect(screen.getByText(/1 de 2 con error/)).toBeInTheDocument();
     expect(screen.getByText(/Duplicate key/)).toBeInTheDocument();
   });
 
@@ -155,6 +160,7 @@ describe('SyncPanel', () => {
         selectedEntries={[makeEntry({ id: 'e1' }), makeEntry({ id: 'e2' })]}
         totalPendingCount={2}
         onSyncComplete={onSyncComplete}
+          onClose={vi.fn()}
       />
     );
 
@@ -176,16 +182,70 @@ describe('SyncPanel', () => {
         selectedEntries={[makeEntry({ id: 'e1' })]}
         totalPendingCount={1}
         onSyncComplete={onSyncComplete}
+          onClose={vi.fn()}
       />
     );
 
     await user.click(screen.getByRole('button', { name: /ejecutar en bbdd/i }));
 
     await waitFor(() => {
-      expect(screen.getByText(/Error/)).toBeInTheDocument();
+      expect(screen.getByText(/1 de 1 con error/)).toBeInTheDocument();
     });
 
     expect(onSyncComplete).not.toHaveBeenCalled();
+  });
+
+  it('cierra el panel desde la X de la cabecera', async () => {
+    const user = userEvent.setup();
+    const onClose = vi.fn();
+
+    render(
+      <SyncPanel
+        selectedEntries={[makeEntry({ id: 'e1' })]}
+        totalPendingCount={1}
+        onSyncComplete={vi.fn()}
+        onClose={onClose}
+      />
+    );
+
+    await user.click(screen.getByRole('button', { name: /cerrar panel de sincronización/i }));
+
+    expect(onClose).toHaveBeenCalledTimes(1);
+  });
+
+  it('mantiene nombres y horario en el resultado aunque los Registros dejen de estar pendientes', async () => {
+    const user = userEvent.setup();
+    const entries = [makeEntry({ id: 'e1' }), makeEntry({ id: 'e2', startTime: '11:00', endTime: '12:30' })];
+    mockSyncTimeEntries.mockResolvedValue({
+      success: true,
+      results: [
+        { entryId: 'e1', success: true },
+        { entryId: 'e2', success: true },
+      ],
+    });
+
+    // Al sincronizar bien, la página saca esos Registros de los pendientes: el
+    // panel tiene que seguir enseñando de qué eran.
+    function Wrapper() {
+      const [pending, setPending] = useState(entries);
+      return (
+        <SyncPanel
+          selectedEntries={pending}
+          totalPendingCount={pending.length}
+          onSyncComplete={async () => setPending([])}
+          onClose={vi.fn()}
+        />
+      );
+    }
+
+    render(<Wrapper />);
+    await user.click(screen.getByRole('button', { name: /ejecutar en bbdd/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText(/2 registros sincronizados/)).toBeInTheDocument();
+    });
+    expect(screen.getAllByText('Desarrollo')).toHaveLength(2);
+    expect(screen.getByText(/2026-01-15 · 11:00–12:30/)).toBeInTheDocument();
   });
 
   describe('Config guard — missing dbConfig', () => {
@@ -205,6 +265,7 @@ describe('SyncPanel', () => {
             selectedEntries={[makeEntry({ id: 'e1' })]}
             totalPendingCount={1}
             onSyncComplete={vi.fn()}
+          onClose={vi.fn()}
           />
         </MemoryRouter>
       );
@@ -221,6 +282,7 @@ describe('SyncPanel', () => {
             selectedEntries={[makeEntry({ id: 'e1' })]}
             totalPendingCount={1}
             onSyncComplete={vi.fn()}
+          onClose={vi.fn()}
           />
         </MemoryRouter>
       );
