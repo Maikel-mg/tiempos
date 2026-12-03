@@ -278,6 +278,44 @@ describe('AvailableTasksPage', () => {
     expect(screen.getByRole('button', { name: /crear tarea/i })).toBeDefined();
   });
 
+  it('opens the create dialog with the N shortcut', async () => {
+    vi.mocked(useProcessCache).mockReturnValue({
+      processes: mockProcesses,
+      loading: false,
+      error: null,
+      refresh: vi.fn(),
+      offline: false,
+    });
+
+    render(<AvailableTasksPage />);
+
+    // Sin foco en un campo editable, `N` abre el alta (igual que en la Agenda).
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: 'n' }));
+    });
+
+    expect(screen.getByTestId('sql-preview-modal')).toBeDefined();
+  });
+
+  it('opens the shortcuts cheatsheet with ?', async () => {
+    vi.mocked(useProcessCache).mockReturnValue({
+      processes: mockProcesses,
+      loading: false,
+      error: null,
+      refresh: vi.fn(),
+      offline: false,
+    });
+
+    render(<AvailableTasksPage />);
+    expect(screen.queryByText('Atajos de Mis Tareas')).toBeNull();
+
+    act(() => {
+      window.dispatchEvent(new KeyboardEvent('keydown', { key: '?' }));
+    });
+
+    expect(screen.getByText('Atajos de Mis Tareas')).toBeDefined();
+  });
+
   it('moves to the previous month with ArrowLeft', async () => {
     vi.mocked(useProcessCache).mockReturnValue({
       processes: mockProcesses,

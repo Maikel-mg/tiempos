@@ -6,6 +6,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { DataTable, ColumnDef } from '@/components/ui/data-table';
 import { SQLPreviewModal } from '@/components/SQLPreviewModal';
+import { ShortcutsDialog, type ShortcutGroup } from '@/components/shared/ShortcutsDialog';
 import { useCreateProcess } from '@/features/process-management/mutations/useCreateProcess';
 import type { CreateProcessDTO } from '@/features/process-management/types';
 import { useProcessCache, type ProcessMonth } from '../hooks/useProcessCache';
@@ -14,14 +15,39 @@ import { deleteLocalTask, saveLocalTask, TaskHasEntriesError } from '../services
 import { computeTaskHours } from '../lib/computeTaskHours';
 import { resolvePeriodRange } from '../lib/periodRange';
 import { CreatePendingTaskDialog } from '../components/CreatePendingTaskDialog';
-import { useDuplicateTaskShortcut } from '../hooks/useDuplicateTaskShortcut';
+import { useCreateTaskShortcut, useDuplicateTaskShortcut } from '../hooks/useDuplicateTaskShortcut';
 import { TaskEntriesDrawer, type TaskEntriesScope } from '../components/TaskEntriesDrawer';
 import { useCommandActions } from '@/components/CommandActionsContext';
 import { useTableKeyboardNavigation } from '@/hooks/useTableKeyboardNavigation';
+import { useShortcutsHelpShortcut } from '@/hooks/useShortcutsHelpShortcut';
 import { wizardConfig } from '@/config/stores';
 import type { Proceso } from '../types';
 
 const MY_DEPARTMENT_ID = 5;
+
+const SHORTCUT_GROUPS: ShortcutGroup[] = [
+  {
+    title: 'Tareas',
+    keys: [
+      ['N', 'Crear tarea'],
+      ['D', 'Duplicar la tarea seleccionada como plantilla'],
+      ['↑ ↓', 'Tarea anterior / siguiente'],
+      ['?', 'Esta chuleta'],
+    ],
+  },
+  {
+    title: 'Mes',
+    keys: [['← →', 'Mes anterior / siguiente']],
+  },
+  {
+    title: 'General',
+    keys: [
+      ['Ctrl K', 'Paleta de acciones'],
+      ['Alt M', 'Ir a Mis Tareas'],
+      ['?', 'Esta chuleta'],
+    ],
+  },
+];
 
 const columnDefinitions = [
   { id: 'proceso', label: 'ID', visible: true },
@@ -169,7 +195,7 @@ const buildColumns = ({
           size="icon"
           className="h-6 w-6 text-muted-foreground hover:text-foreground"
           onClick={() => onDuplicate(row.original)}
-          title="Duplicar como plantilla"
+          title="Duplicar como plantilla (D)"
           aria-label={`Duplicar tarea ${row.original.nombre}`}
         >
           <Copy className="h-3.5 w-3.5" />
@@ -228,6 +254,7 @@ export function AvailableTasksPage() {
   const [templateTask, setTemplateTask] = useState<Proceso | null>(null);
   const [creatingTask, setCreatingTask] = useState<Proceso | null>(null);
   const [entriesTask, setEntriesTask] = useState<Proceso | null>(null);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const [entriesScope, setEntriesScope] = useState<TaskEntriesScope>('month');
   const createProcess = useCreateProcess();
   const tableRef = useRef<HTMLTableElement>(null);
@@ -345,6 +372,7 @@ export function AvailableTasksPage() {
       id: 'create-task',
       label: 'Crear tarea',
       icon: <Plus className="h-4 w-4" />,
+      shortcut: 'N',
       action: () => setIsCreateOpen(true),
       group: 'MisTareas',
     },
@@ -352,6 +380,7 @@ export function AvailableTasksPage() {
       id: 'duplicate-task',
       label: 'Duplicar tarea seleccionada',
       icon: <Copy className="h-4 w-4" />,
+      shortcut: 'D',
       action: () => activeItem && setTemplateTask(activeItem),
       when: () => activeIndex >= 0,
       group: 'MisTareas',
@@ -361,6 +390,8 @@ export function AvailableTasksPage() {
   useCommandActions('my-tasks', commandActions);
 
   useDuplicateTaskShortcut({ activeItem, onDuplicate: setTemplateTask });
+  useCreateTaskShortcut(() => setIsCreateOpen(true));
+  useShortcutsHelpShortcut(() => setShortcutsOpen(true));
 
   // El alta del modal depende de estos objetos por identidad: sin memo el efecto
   // del modal se reejecutaría en cada render.
@@ -397,6 +428,7 @@ export function AvailableTasksPage() {
           size="sm"
           className="ml-auto"
           onClick={() => setIsCreateOpen(true)}
+          title="Crear tarea (N)"
         >
           <Plus className="w-4 h-4 mr-1" />
           Crear tarea
@@ -505,6 +537,13 @@ export function AvailableTasksPage() {
             />
         </div>
       )}
+
+      <ShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+        title="Atajos de Mis Tareas"
+        groups={SHORTCUT_GROUPS}
+      />
 
       <TaskEntriesDrawer
         task={entriesTask}

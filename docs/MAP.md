@@ -97,6 +97,7 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Página de Settings | `web-ui/src/pages/SettingsPage.tsx` |
 | Atajos de teclado (despachador) | `web-ui/src/lib/keyboard/shortcutDispatcher.ts` |
 | Atajos de teclado (hooks) | `web-ui/src/hooks/useGlobalShortcuts.ts`, `useTableKeyboardNavigation.ts`, `useTableRowShortcuts.ts` |
+| Chuleta de atajos de una pantalla (`?`) | `web-ui/src/hooks/useShortcutsHelpShortcut.ts`, `web-ui/src/components/shared/ShortcutsDialog.tsx` |
 | Command palette | `web-ui/src/components/CommandPalette.tsx` |
 | Layout / shell de la app | `web-ui/src/App.tsx`, `web-ui/src/components/AppLayout.tsx` |
 

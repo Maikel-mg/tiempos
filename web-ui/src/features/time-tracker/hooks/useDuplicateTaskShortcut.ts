@@ -9,6 +9,27 @@ interface UseDuplicateTaskShortcutParams<T> {
 }
 
 /**
+ * `N` abre el alta de tarea, como el `N` de la Agenda abre un Registro nuevo.
+ * No depende de la fila activa: se puede crear sin tener nada seleccionado.
+ */
+export function useCreateTaskShortcut(onCreate: () => void, isEnabled = true) {
+  const createRef = useRef(onCreate);
+  createRef.current = onCreate;
+  const enabledRef = useRef(isEnabled);
+  enabledRef.current = isEnabled;
+
+  useEffect(() => {
+    return registerShortcut({
+      id: 'mis-tareas.crear',
+      priority: SHORTCUT_PRIORITY.table,
+      when: () => enabledRef.current && shouldInterceptTableKeys(),
+      match: bareKey('n'),
+      run: () => createRef.current(),
+    });
+  }, []);
+}
+
+/**
  * `D` sobre la tarea activa la abre como plantilla: el alta se rellena con su
  * nombre y su fase, y sólo se inserta al guardar. Mismo atajo que duplicar un
  * Registro de tiempo en la Agenda.
