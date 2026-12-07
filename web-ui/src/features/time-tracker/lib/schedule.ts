@@ -5,8 +5,9 @@
  */
 
 import { scheduleConfig } from '@/config/stores';
+import type { StoredScheduleException } from '@/config/stores';
 import { parseHHMM } from '@/lib/format';
-import type { ScheduleException, StoredScheduleException } from '../types';
+import type { ScheduleException } from '../types';
 import { formatDateToString } from './groupEntriesByWeek';
 
 interface ScheduleConfig {
@@ -30,14 +31,21 @@ const DEFAULT_START_TIME = '09:00';
 const DAY_NAMES = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
 /** Una fila sin tipo es de antes de #189: 0 h es un festivo, el resto una especial. */
-function normalizeException(row: StoredScheduleException): ScheduleException {
+export function normalizeException(row: StoredScheduleException): ScheduleException {
   return { ...row, tipo: row.tipo ?? (row.dailyHours === 0 ? 'festivo' : 'especial') };
 }
 
-/** Longitud del rango en milisegundos; las fechas inválidas dan NaN y nunca ganan. */
-function rangeLength(exception: ScheduleException): number {
-  const toUtc = (date: string) => new Date(`${date}T00:00:00Z`).getTime();
-  return toUtc(exception.end) - toUtc(exception.start);
+/**
+ * Longitud del rango en milisegundos, o `null` si la fila no es usable (fecha
+ * ilegible o rango invertido): esas filas se saltan, así que ni ganan ni dejan
+ * fuera a una excepción válida.
+ */
+function rangeLength(exception: ScheduleException): number | null {
+  const toUtc = (date: string) => Date.parse(`${date}T00:00:00Z`);
+  const start = toUtc(exception.start);
+  const end = toUtc(exception.end);
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return null;
+  return end - start;
 }
 
 function resolveSchedule(): ScheduleConfig {
@@ -68,9 +76,13 @@ export function getDailyTarget(date: string): number {
   // gana la de rango más corto (ADR 0003), no la primera de la lista; el orden
   // solo decide los empates.
   let winner: ScheduleException | null = null;
+  let winnerLength = Infinity;
   for (const exception of schedule.exceptions) {
     if (date < exception.start || date > exception.end) continue;
-    if (winner === null || rangeLength(exception) < rangeLength(winner)) winner = exception;
+    const length = rangeLength(exception);
+    if (length === null || length >= winnerLength) continue;
+    winner = exception;
+    winnerLength = length;
   }
 
   return winner?.dailyHours ?? defaultHours;
