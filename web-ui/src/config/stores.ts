@@ -1,4 +1,5 @@
 import { defineConfig } from '@/lib/config-storage';
+import type { StoredScheduleException } from '@/features/time-tracker/types';
 
 /**
  * Database configuration store with password encryption
@@ -62,7 +63,7 @@ export const scheduleConfig = defineConfig('schedule', {
   },
   exceptions: {
     type: 'object',
-    default: [] as Array<{ start: string; end: string; dailyHours: number }>
+    default: [] as StoredScheduleException[]
   }
 });
 
