@@ -49,6 +49,63 @@ describe('getDailyTarget', () => {
     expect(getDailyTarget('2025-09-16')).toBe(8.25);
   });
 
+  it('un festivo de un día gana al tramo de intensiva que lo contiene', () => {
+    // ADR 0003: gana la excepción de rango más corto, no la primera de la lista
+    const intensiva = { start: '2025-06-30', end: '2025-09-05', dailyHours: 7, tipo: 'intensiva' as const };
+    const festivo = { start: '2025-07-15', end: '2025-07-15', dailyHours: 0, tipo: 'festivo' as const };
+
+    scheduleConfig.set({ exceptions: [intensiva, festivo] });
+    expect(getDailyTarget('2025-07-15')).toBe(0);
+
+    scheduleConfig.set({ exceptions: [festivo, intensiva] });
+    expect(getDailyTarget('2025-07-15')).toBe(0);
+  });
+
+  it('una jornada especial de un día gana al tramo de intensiva que la contiene', () => {
+    const intensiva = { start: '2025-06-30', end: '2025-09-05', dailyHours: 7, tipo: 'intensiva' as const };
+    const especial = { start: '2025-07-16', end: '2025-07-16', dailyHours: 6.5, tipo: 'especial' as const };
+
+    scheduleConfig.set({ exceptions: [intensiva, especial] });
+    expect(getDailyTarget('2025-07-16')).toBe(6.5);
+
+    scheduleConfig.set({ exceptions: [especial, intensiva] });
+    expect(getDailyTarget('2025-07-16')).toBe(6.5);
+  });
+
+  it('dos excepciones solapadas de la misma longitud se resuelven por orden de la lista', () => {
+    const primera = { start: '2025-07-01', end: '2025-07-03', dailyHours: 5, tipo: 'especial' as const };
+    const segunda = { start: '2025-07-02', end: '2025-07-04', dailyHours: 6, tipo: 'especial' as const };
+
+    scheduleConfig.set({ exceptions: [primera, segunda] });
+    expect(getDailyTarget('2025-07-02')).toBe(5);
+
+    scheduleConfig.set({ exceptions: [segunda, primera] });
+    expect(getDailyTarget('2025-07-02')).toBe(6);
+  });
+
+  it('un fin de semana devuelve 0 aunque una excepción lo cubra con horas', () => {
+    // 2025-07-19 es sábado y 2025-07-20 domingo
+    scheduleConfig.set({
+      exceptions: [{ start: '2025-07-19', end: '2025-07-20', dailyHours: 5, tipo: 'especial' as const }],
+    });
+    expect(getDailyTarget('2025-07-19')).toBe(0);
+    expect(getDailyTarget('2025-07-20')).toBe(0);
+  });
+
+  it('lee excepciones guardadas antes de #189, sin tipo', () => {
+    scheduleConfig.set({
+      exceptions: [
+        { start: '2025-06-30', end: '2025-09-05', dailyHours: 7 },
+        { start: '2025-08-15', end: '2025-08-15', dailyHours: 0 },
+      ],
+    });
+
+    // 2025-08-15 es viernes pero la fila de 0 h se lee como festivo
+    expect(getDailyTarget('2025-08-15')).toBe(0);
+    // 2025-08-14 es jueves y cae en el tramo de 7 h
+    expect(getDailyTarget('2025-08-14')).toBe(7);
+  });
+
   it('falls back to schema defaults when config is empty', () => {
     // Reset to schema defaults (empty exceptions)
     scheduleConfig.set({
