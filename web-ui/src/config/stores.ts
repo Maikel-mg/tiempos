@@ -1,6 +1,25 @@
 import { defineConfig } from '@/lib/config-storage';
 
 /**
+ * Clase de una excepción de horario (ver ADR 0003): un `festivo` no reparte
+ * horas, una `intensiva` es un tramo largo y una `especial` es un día suelto
+ * con horas distintas de las de su día de la semana.
+ */
+export type ScheduleExceptionTipo = 'festivo' | 'intensiva' | 'especial';
+
+/**
+ * Excepción de horario tal y como se persiste: las guardadas antes de #189 no
+ * traen `tipo`, así que se normalizan al leer en vez de reescribir el almacén.
+ */
+export interface StoredScheduleException {
+  start: string;   // YYYY-MM-DD
+  end: string;     // YYYY-MM-DD
+  dailyHours: number;
+  tipo?: ScheduleExceptionTipo;
+  descripcion?: string;
+}
+
+/**
  * Database configuration store with password encryption
  * Used for SQL Server connection settings
  */
@@ -62,7 +81,7 @@ export const scheduleConfig = defineConfig('schedule', {
   },
   exceptions: {
     type: 'object',
-    default: [] as Array<{ start: string; end: string; dailyHours: number }>
+    default: [] as StoredScheduleException[]
   }
 });
 

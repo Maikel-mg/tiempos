@@ -99,3 +99,19 @@ _Avoid_: Validar, bloquear, corregir automáticamente
 **Ignorar marcajes**:
 Decisión local y reversible de excluir un día del cuadre porque sus marcajes se sabe que están mal.
 _Avoid_: Descartar día, desactivar validación
+
+**Calendario laboral**:
+Lo que decide si un día tiene jornada y cuántas horas: el horario semanal y las Excepciones de horario. Se consulta por fecha, y se edita como rejilla anual de un año, no desde la Agenda.
+_Avoid_: Horario, planning, calendario del equipo
+
+**Festivo**:
+Día no laborable declarado por la empresa, con nombre propio (por ejemplo, «Navidad»). Es una Excepción de horario de 0 horas del tipo Festivo: un festivo no tiene horas que repartir.
+_Avoid_: Vacaciones, permiso, día libre, excepción genérica
+
+**Excepción de horario**:
+Rango de fechas en el que la jornada diaria no son las horas del horario semanal. Lleva las horas del rango, una descripción opcional y un tipo: Festivo, Jornada intensiva o Jornada especial. La rejilla anual del Calendario laboral se edita escribiendo estas excepciones.
+_Avoid_: Día suelto, cambio de horario permanente, vacaciones
+
+**Jornada intensiva**:
+Periodo del año en el que la jornada diaria baja de lo habitual (en Ipartek, del 30 de junio al 5 de septiembre, 7 horas). Es una Excepción de horario de rango: un único tramo por año, no un día por día.
+_Avoid_: Horario de verano, turno reducido, jornada de viernes

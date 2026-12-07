@@ -51,6 +51,7 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Sincronización con SQL Server (UI) | `web-ui/src/features/time-tracker/components/SyncPanel.tsx` |
 | Sincronización con SQL Server (validación) | `web-ui/src/features/sync-validator/index.ts` |
 | Guard de configuración | `web-ui/src/features/time-tracker/hooks/useConfigGuard.ts` |
+| Calendario laboral: objetivo de horas por día, festivos, jornada intensiva y jornadas especiales | `web-ui/src/features/time-tracker/lib/schedule.ts` (store y tipos en `web-ui/src/config/stores.ts`; editor en `web-ui/src/pages/SettingsPage.tsx`) |
 
 ## Frontend — Agenda (pantalla de entrada)
 

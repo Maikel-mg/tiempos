@@ -40,6 +40,7 @@ web-ui/            Frontend React (temporizador interno, dashboard, proyectos, s
 - `npm run dev-backend` - Levanta backend con recarga automática (tsx watch)
 - `npm run start` - Ejecuta backend compilado (puerto 3001)
 - `npm run build:backend` - Compila TypeScript del backend a `dist/`
+- Comprobaciones: en la raíz `npm run lint` y `npm test`; en `web-ui` `npm run lint`, `npm run type-check` y `npm run test:run` (mismo trío que el job de CI)
 
 ## Flujo principal
 

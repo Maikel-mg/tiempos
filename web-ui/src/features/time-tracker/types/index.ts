@@ -1,4 +1,5 @@
 import type { CreateProcessDTO } from '@/features/process-management/types';
+import type { ScheduleExceptionTipo } from '@/config/stores';
 
 export interface Proceso {
   proceso: number;
@@ -108,4 +109,13 @@ export interface TaskHoursResult {
   /** Grupos ordenados de mayor a menor totalSeconds (empate: taskId ascendente). */
   sorted: TaskHourSummary[];
   grandTotalSeconds: number;
+}
+
+/** Excepción de horario ya resuelta: rango de fechas con su objetivo de horas. */
+export interface ScheduleException {
+  start: string;   // YYYY-MM-DD
+  end: string;     // YYYY-MM-DD
+  dailyHours: number;
+  tipo: ScheduleExceptionTipo;
+  descripcion?: string;
 }
