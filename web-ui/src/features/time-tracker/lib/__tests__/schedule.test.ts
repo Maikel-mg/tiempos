@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach } from 'vitest';
-import { getDailyTarget, getWorkdayStart, estimateHoursForRange } from '../schedule';
+import { getDailyTarget, getWorkdayStart, estimateHoursForRange, normalizeException } from '../schedule';
 import { scheduleConfig } from '@/config/stores';
 
 describe('getDailyTarget', () => {
@@ -106,6 +106,19 @@ describe('getDailyTarget', () => {
     expect(getDailyTarget('2025-08-14')).toBe(7);
   });
 
+  it('una fila con fecha ilegible o rango invertido no tapa a una excepción válida', () => {
+    const intensiva = { start: '2025-06-30', end: '2025-09-05', dailyHours: 7, tipo: 'intensiva' as const };
+    // Cubre cualquier fecha por comparación de cadenas, pero sus fechas no se pueden parsear
+    const ilegible = { start: '0000-00-00', end: '9999-99-99', dailyHours: 3, tipo: 'especial' as const };
+    const invertida = { start: '2025-09-05', end: '2025-06-30', dailyHours: 4, tipo: 'especial' as const };
+
+    scheduleConfig.set({ exceptions: [ilegible, invertida, intensiva] });
+    expect(getDailyTarget('2025-07-15')).toBe(7);
+
+    scheduleConfig.set({ exceptions: [invertida, ilegible, intensiva] });
+    expect(getDailyTarget('2025-07-15')).toBe(7);
+  });
+
   it('falls back to schema defaults when config is empty', () => {
     // Reset to schema defaults (empty exceptions)
     scheduleConfig.set({
@@ -187,5 +200,18 @@ describe('getWorkdayStart', () => {
 
     scheduleConfig.set({ startTime: 'nope' });
     expect(getWorkdayStart('2025-06-09')).toBeNull();
+  });
+});
+
+describe('normalizeException', () => {
+  it('una fila sin tipo con 0 h es un festivo y con horas es una especial', () => {
+    const base = { start: '2025-08-15', end: '2025-08-15' };
+    expect(normalizeException({ ...base, dailyHours: 0 }).tipo).toBe('festivo');
+    expect(normalizeException({ ...base, dailyHours: 7 }).tipo).toBe('especial');
+  });
+
+  it('respeta el tipo explícito aunque las horas digan otra cosa', () => {
+    const base = { start: '2025-06-30', end: '2025-09-05', dailyHours: 0 };
+    expect(normalizeException({ ...base, tipo: 'intensiva' }).tipo).toBe('intensiva');
   });
 });

@@ -25,6 +25,7 @@ import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { dbConfig, wizardConfig, proposalConfig, scheduleConfig, remindersConfig } from '@/config/stores';
+import type { StoredScheduleException } from '@/config/stores';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { showReminderNotification } from '@/lib/notifications';
 import { useTestDbConnection } from '@/features/db-connection';
@@ -41,16 +42,10 @@ interface ProposalConfig {
   thresholdHours: number;
 }
 
-interface ScheduleException {
-  start: string;
-  end: string;
-  dailyHours: number;
-}
-
 interface ScheduleConfigState {
   defaultHours: Record<string, number>;
   startTime: string;
-  exceptions: ScheduleException[];
+  exceptions: StoredScheduleException[];
 }
 
 interface ReminderConfigState {
@@ -329,7 +324,7 @@ export function SettingsPage() {
     });
   };
 
-  const updateException = (index: number, field: keyof ScheduleException, value: string | number) => {
+  const updateException = (index: number, field: keyof StoredScheduleException, value: string | number) => {
     const updated = [...scheduleCfg.exceptions];
     updated[index] = { ...updated[index], [field]: value };
     setScheduleCfg({ ...scheduleCfg, exceptions: updated });

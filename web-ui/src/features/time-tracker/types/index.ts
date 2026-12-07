@@ -1,4 +1,5 @@
 import type { CreateProcessDTO } from '@/features/process-management/types';
+import type { ScheduleExceptionTipo } from '@/config/stores';
 
 export interface Proceso {
   proceso: number;
@@ -110,13 +111,6 @@ export interface TaskHoursResult {
   grandTotalSeconds: number;
 }
 
-/**
- * Clase de una excepción de horario (ver ADR 0003): un `festivo` no reparte
- * horas, una `intensiva` es un tramo largo y una `especial` es un día suelto
- * con horas distintas de las de su día de la semana.
- */
-export type ScheduleExceptionTipo = 'festivo' | 'intensiva' | 'especial';
-
 /** Excepción de horario ya resuelta: rango de fechas con su objetivo de horas. */
 export interface ScheduleException {
   start: string;   // YYYY-MM-DD
@@ -125,11 +119,3 @@ export interface ScheduleException {
   tipo: ScheduleExceptionTipo;
   descripcion?: string;
 }
-
-/**
- * Fila tal y como vive en `scheduleConfig`: las guardadas antes de #189 no
- * traen `tipo`, así que se normalizan al leer en vez de reescribir el almacén.
- */
-export type StoredScheduleException = Omit<ScheduleException, 'tipo'> & {
-  tipo?: ScheduleExceptionTipo;
-};
