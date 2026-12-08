@@ -53,12 +53,18 @@ export async function runBackup(now: Date = new Date()): Promise<{ ok: true; fil
   return { ok: true, file: data.file, bytes: data.bytes };
 }
 
+// StrictMode monta los efectos dos veces en dev; la copia debe lanzarse una
+// sola vez por arranque de la app.
+let backupAttemptedThisSession = false;
+
 /**
  * Al montar, hace la copia si toca (una vez cada 24 h o la primera vez).
  * Sin throw: un backend caído nunca rompe la app.
  */
 export function useBackupAutomatico(): void {
   useEffect(() => {
+    if (backupAttemptedThisSession) return;
+    backupAttemptedThisSession = true;
     if (!shouldBackup(Date.now(), readBackupLast())) return;
     runBackup().catch((error) => console.warn('Copia automática fallida:', error));
   }, []);

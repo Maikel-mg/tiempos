@@ -18,12 +18,8 @@ export interface RestoreSummary {
   config: number;
 }
 
-export interface ParsedBackup {
-  doc: BackupDocument;
-}
-
 /** Lee y valida el fichero. Lanza con un mensaje visible si no vale. */
-export async function parseBackupFile(file: File): Promise<ParsedBackup> {
+export async function parseBackupFile(file: File): Promise<BackupDocument> {
   let raw: string;
   try {
     raw = await file.text();
@@ -46,7 +42,7 @@ export async function parseBackupFile(file: File): Promise<ParsedBackup> {
   if (doc.app !== 'importador-tiempos' || !doc.data || typeof doc.data !== 'object' || !Array.isArray(doc.data.timeEntries)) {
     throw new Error('El fichero no es una copia de importador-tiempos');
   }
-  return { doc };
+  return doc;
 }
 
 /** Resumen para el diálogo de confirmación, antes de escribir nada. */
@@ -70,8 +66,11 @@ export async function restoreBackup(doc: BackupDocument): Promise<RestoreSummary
   const nuevos = doc.data.timeEntries.filter((e) => e && !existingIds.has(e.id));
   await db.timeEntries.bulkPut(nuevos);
 
-  // Marcajes manuales por key: el local manda en una colisión.
-  const marcajes = (doc.data.marcajes ?? []).filter((m): m is MarcajeRow => !!m?.key);
+  // Marcajes manuales por key: el que ya está en la base manda en una colisión.
+  const existingKeys = new Set(await db.marcajes.toCollection().primaryKeys());
+  const marcajes = (doc.data.marcajes ?? []).filter(
+    (m): m is MarcajeRow => !!m?.key && !existingKeys.has(m.key)
+  );
   if (marcajes.length > 0) {
     await db.marcajes.bulkPut(marcajes);
   }

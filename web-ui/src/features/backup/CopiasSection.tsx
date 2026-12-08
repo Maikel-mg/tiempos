@@ -54,7 +54,7 @@ function CopiasSection() {
   const elegirFichero = async (file: File | undefined) => {
     if (!file) return;
     try {
-      const { doc } = await parseBackupFile(file);
+      const doc = await parseBackupFile(file);
       setPending(doc);
     } catch (error) {
       toast.error('Fichero de copia no válido', { description: error instanceof Error ? error.message : String(error) });

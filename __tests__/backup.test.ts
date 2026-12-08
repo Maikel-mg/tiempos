@@ -100,6 +100,11 @@ describe('writeBackup', () => {
     expect(fs.readdirSync(dir)).toEqual([]);
   });
 
+  it('rechaza una app que no es importador-tiempos', () => {
+    expect(() => writeBackup({ ...validDoc(), app: 'otra' }, { dir })).toThrow(/app desconocida/);
+    expect(fs.readdirSync(dir)).toEqual([]);
+  });
+
   it('rechaza un documento sin data.timeEntries', () => {
     expect(() => writeBackup({ ...validDoc(), data: {} }, { dir })).toThrow(BackupValidationError);
     expect(() => writeBackup('no soy un objeto', { dir })).toThrow(BackupValidationError);

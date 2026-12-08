@@ -22,11 +22,10 @@ app.use(cors());
 // El parser de JSON se elige por ruta: /api/backup lleva copias de hasta 16mb
 // y el límite por defecto de express.json (100kb) daría 413 antes de llegar al
 // middleware de la propia ruta.
+const jsonDefault = express.json();
+const jsonBackup = express.json({ limit: '16mb' });
 app.use((req, res, next) => {
-  const parser = req.path === '/api/backup'
-    ? express.json({ limit: '16mb' })
-    : express.json();
-  parser(req, res, next);
+  (req.path === '/api/backup' ? jsonBackup : jsonDefault)(req, res, next);
 });
 
 app.get('/api/health', (_req: Request, res: Response) => {
@@ -334,7 +333,9 @@ app.post('/api/create-process', async (req: Request, res: Response) => {
 // --- Backup local: guarda la copia de los datos del navegador en backups/ ---
 app.post('/api/backup', (req: Request, res: Response) => {
   try {
-    const { file, bytes } = writeBackup(req.body);
+    const { file, bytes } = writeBackup(req.body, {
+      keep: Number(process.env.BACKUP_KEEP) || 30,
+    });
     res.json({ ok: true, file, bytes });
   } catch (error: any) {
     if (error instanceof BackupValidationError) {

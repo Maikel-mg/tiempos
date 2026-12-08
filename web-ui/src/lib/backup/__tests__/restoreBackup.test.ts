@@ -62,7 +62,7 @@ describe('parseBackupFile', () => {
   });
 
   it('una copia válida se parsea', async () => {
-    const { doc: parsed } = await parseBackupFile(file(JSON.stringify(doc())));
+    const parsed = await parseBackupFile(file(JSON.stringify(doc())));
     expect(parsed.data.timeEntries).toEqual([]);
   });
 });
@@ -105,11 +105,13 @@ describe('restoreBackup', () => {
     expect((await db.timeEntries.get('b'))?.id).toBe('b');
   });
 
-  it('los marcajes manuales manda el local en una colisión de key', async () => {
+  it('los marcajes manuales ya existentes no se tocan en una colisión de key', async () => {
     await db.marcajes.put({ ...marcaje('k1'), time: '09:99', savedAt: '2026-12-01T10:00:00Z' });
 
-    await restoreBackup(doc({ marcajes: [marcaje('k1')] }));
+    const summary = await restoreBackup(doc({ marcajes: [marcaje('k1'), marcaje('k2')] }));
 
-    expect((await db.marcajes.get('k1'))?.time).toBe('06:39');
+    expect((await db.marcajes.get('k1'))?.time).toBe('09:99');
+    expect((await db.marcajes.get('k2'))?.time).toBe('06:39');
+    expect(summary.marcajes).toBe(1);
   });
 });

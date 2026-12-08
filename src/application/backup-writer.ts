@@ -19,7 +19,11 @@ export class BackupValidationError extends Error {
   }
 }
 
-/** Directorio de copias del repo; se crea si no existe. */
+/**
+ * Directorio de copias del repo; se crea si no existe.
+ * El backend siempre corre desde la raíz del repo (scripts de npm), y así la
+ * copia funciona igual en dev (tsx) que en producción (dist/).
+ */
 export function backupDir(): string {
   const dir = path.resolve(process.cwd(), 'backups');
   fs.mkdirSync(dir, { recursive: true });
@@ -42,8 +46,8 @@ export function validateBackupDocument(doc: unknown): BackupDocument {
   if (d.formatVersion !== FORMAT_VERSION) {
     throw new BackupValidationError(`formatVersion no soportado: se esperaba ${FORMAT_VERSION}`);
   }
-  if (typeof d.app !== 'string' || d.app.length === 0) {
-    throw new BackupValidationError('falta "app"');
+  if (d.app !== APP_NAME) {
+    throw new BackupValidationError(`app desconocida: se esperaba "${APP_NAME}"`);
   }
   if (!d.data || typeof d.data !== 'object') {
     throw new BackupValidationError('falta "data"');
