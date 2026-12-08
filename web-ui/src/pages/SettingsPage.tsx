@@ -14,9 +14,8 @@ import {
   Clock,
   Bell,
   AlarmClock,
-  Plus,
-  Trash2,
 } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -25,7 +24,6 @@ import { Switch } from '@/components/ui/switch';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { toast } from 'sonner';
 import { dbConfig, wizardConfig, proposalConfig, scheduleConfig, remindersConfig } from '@/config/stores';
-import type { StoredScheduleException } from '@/config/stores';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { showReminderNotification } from '@/lib/notifications';
 import { useTestDbConnection } from '@/features/db-connection';
@@ -45,7 +43,6 @@ interface ProposalConfig {
 interface ScheduleConfigState {
   defaultHours: Record<string, number>;
   startTime: string;
-  exceptions: StoredScheduleException[];
 }
 
 interface ReminderConfigState {
@@ -93,7 +90,6 @@ export function SettingsPage() {
   const [scheduleCfg, setScheduleCfg] = useState<ScheduleConfigState>({
     defaultHours: DEFAULT_SCHEDULE_HOURS,
     startTime: DEFAULT_SCHEDULE_START,
-    exceptions: [],
   });
   const [reminderCfg, setReminderCfg] = useState<ReminderConfigState>(DEFAULT_REMINDERS);
 
@@ -130,7 +126,6 @@ export function SettingsPage() {
       setScheduleCfg({
         defaultHours: savedSchedule.defaultHours ?? DEFAULT_SCHEDULE_HOURS,
         startTime: savedSchedule.startTime ?? DEFAULT_SCHEDULE_START,
-        exceptions: savedSchedule.exceptions ?? [],
       });
     }
 
@@ -216,10 +211,10 @@ export function SettingsPage() {
   };
 
   const handleScheduleSave = () => {
+    // Las excepciones no se escriben desde aquí: son del Calendario laboral.
     scheduleConfig.set({
       defaultHours: scheduleCfg.defaultHours,
       startTime: scheduleCfg.startTime,
-      exceptions: scheduleCfg.exceptions,
     });
     toast.success('Horario guardado', {
       description: 'La configuración de horario laboral se ha guardado correctamente.',
@@ -231,7 +226,6 @@ export function SettingsPage() {
     setScheduleCfg({
       defaultHours: saved?.defaultHours ?? DEFAULT_SCHEDULE_HOURS,
       startTime: saved?.startTime ?? DEFAULT_SCHEDULE_START,
-      exceptions: saved?.exceptions ?? [],
     });
     toast.info('Restablecido', {
       description: 'Se ha restablecido el horario laboral.',
@@ -307,28 +301,6 @@ export function SettingsPage() {
     }
   })();
 
-  const addException = () => {
-    setScheduleCfg({
-      ...scheduleCfg,
-      exceptions: [
-        ...scheduleCfg.exceptions,
-        { start: '', end: '', dailyHours: 7 },
-      ],
-    });
-  };
-
-  const removeException = (index: number) => {
-    setScheduleCfg({
-      ...scheduleCfg,
-      exceptions: scheduleCfg.exceptions.filter((_, i) => i !== index),
-    });
-  };
-
-  const updateException = (index: number, field: keyof StoredScheduleException, value: string | number) => {
-    const updated = [...scheduleCfg.exceptions];
-    updated[index] = { ...updated[index], [field]: value };
-    setScheduleCfg({ ...scheduleCfg, exceptions: updated });
-  };
 
   const handleTest = async () => {
     if (!config.server || !config.database || !config.username) {
@@ -651,63 +623,14 @@ export function SettingsPage() {
             </div>
 
             <div>
-              <div className="flex items-center justify-between mb-3">
-                <h4 className="text-sm font-medium">Excepciones de horario</h4>
-                <Button variant="outline" size="sm" onClick={addException}>
-                  <Plus className="w-4 h-4 mr-1" />
-                  Agregar
-                </Button>
-              </div>
-              {scheduleCfg.exceptions.length === 0 ? (
-                <p className="text-sm text-muted-foreground">No hay excepciones configuradas.</p>
-              ) : (
-                <div className="space-y-3">
-                  {scheduleCfg.exceptions.map((exception, index) => (
-                    <div key={index} className="flex items-end gap-2">
-                      <div className="space-y-1 flex-1">
-                        <Label className="text-xs text-muted-foreground">Desde</Label>
-                        <Input
-                          type="date"
-                          value={exception.start}
-                          onChange={(e) => updateException(index, 'start', e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-1 flex-1">
-                        <Label className="text-xs text-muted-foreground">Hasta</Label>
-                        <Input
-                          type="date"
-                          value={exception.end}
-                          onChange={(e) => updateException(index, 'end', e.target.value)}
-                        />
-                      </div>
-                      <div className="space-y-1 w-24">
-                        <Label className="text-xs text-muted-foreground">Horas/día</Label>
-                        <Input
-                          type="number"
-                          min={0}
-                          max={24}
-                          step={0.25}
-                          value={exception.dailyHours}
-                          onChange={(e) => {
-                            const value = parseFloat(e.target.value);
-                            if (!isNaN(value)) {
-                              updateException(index, 'dailyHours', Math.min(24, Math.max(0, value)));
-                            }
-                          }}
-                        />
-                      </div>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        className="text-destructive hover:text-destructive"
-                        onClick={() => removeException(index)}
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
-                    </div>
-                  ))}
-                </div>
-              )}
+              <h4 className="text-sm font-medium mb-3">Excepciones de horario</h4>
+              <p className="text-sm text-muted-foreground">
+                Los festivos, la jornada intensiva y las jornadas especiales se editan en el{"'"}
+                <Link to="/calendario-laboral" className="underline underline-offset-4 hover:text-foreground">
+                  Calendario laboral
+                </Link>
+                , que es la única pantalla que los escribe.
+              </p>
             </div>
 
             <div className="flex gap-2 pt-2">

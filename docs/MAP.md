@@ -51,7 +51,7 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Sincronización con SQL Server (UI) | `web-ui/src/features/time-tracker/components/SyncPanel.tsx` |
 | Sincronización con SQL Server (validación) | `web-ui/src/features/sync-validator/index.ts` |
 | Guard de configuración | `web-ui/src/features/time-tracker/hooks/useConfigGuard.ts` |
-| Calendario laboral: objetivo de horas por día, festivos, jornada intensiva y jornadas especiales | `web-ui/src/features/time-tracker/lib/schedule.ts` (store y tipos en `web-ui/src/config/stores.ts`; editor en `web-ui/src/pages/SettingsPage.tsx`) |
+| Calendario laboral: resolución de las horas objetivo de una fecha y sus excepciones | `web-ui/src/features/time-tracker/lib/schedule.ts` (store y tipos en `web-ui/src/config/stores.ts`) |
 
 ## Frontend — Agenda (pantalla de entrada)
 
@@ -87,6 +87,7 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Propuestas de tarea (UI) | `web-ui/src/features/proposal-ui/components/TaskProposalCard.tsx` |
 | Propuestas de tarea (dominio) | `web-ui/src/domain/proposals/extract-local-proposals.ts` |
 | Test de conexión a BD | `web-ui/src/features/db-connection/mutations/useTestDbConnection.ts` |
+| Pantalla del Calendario laboral: rejilla anual, alta por día, tramos y carga por CSV | `web-ui/src/features/work-calendar/pages/WorkCalendarPage.tsx`, `lib/year-grid.ts`, `lib/csv-exceptions.ts`, `lib/calendar-exceptions.ts` |
 
 ## Frontend — infraestructura
 

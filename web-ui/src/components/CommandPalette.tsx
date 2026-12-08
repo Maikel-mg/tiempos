@@ -1,5 +1,6 @@
 import { useNavigate } from 'react-router-dom';
 import {
+  CalendarDays,
   CalendarRange,
   LayoutDashboard,
   Clock,
@@ -36,6 +37,7 @@ const navigationActions = [
   { id: 'go-timetracker', label: 'Ir a TimeTracker', icon: Clock, url: '/time-tracker', shortcut: 'Alt+T' },
   { id: 'go-projects', label: 'Ir a Proyectos', icon: FolderOpen, url: '/projects', shortcut: 'Alt+P' },
   { id: 'go-my-tasks', label: 'Ir a Mis Tareas', icon: ListTodo, url: '/my-tasks', shortcut: 'Alt+M' },
+  { id: 'go-work-calendar', label: 'Ir a Calendario laboral', icon: CalendarDays, url: '/calendario-laboral' },
   { id: 'go-settings', label: 'Ir a Configuración', icon: Settings, url: '/settings', shortcut: 'Alt+,' },
 ];
 

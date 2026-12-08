@@ -1,0 +1,38 @@
+/**
+ * Cómo se lee una casilla de la rejilla anual: qué fecha es, de qué tipo y
+ * cuántas horas suma. Módulo puro; lo usan el texto visible y el `aria-label`.
+ */
+
+import type { ScheduleExceptionTipo } from '@/config/stores';
+import type { DaySchedule } from '@/features/time-tracker/lib/schedule';
+import { formatDayHours } from './year-grid';
+
+export const TIPO_LABELS: Record<ScheduleExceptionTipo, string> = {
+  festivo: 'festivo',
+  intensiva: 'jornada intensiva',
+  especial: 'jornada especial',
+};
+
+/** `2025-08-15` → `15 de agosto de 2025`. */
+export function formatLongDate(date: string): string {
+  return new Date(`${date}T12:00:00`).toLocaleDateString('es-ES', {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  });
+}
+
+/**
+ * Etiqueta accesible del día: fecha, tipo, nombre de la excepción y horas, en
+ * ese orden, para que un lector de pantalla no tenga que deducirlo del color.
+ */
+export function describeDay(date: string, { hours, exception }: DaySchedule): string {
+  const tipo = exception ? TIPO_LABELS[exception.tipo] : hours === 0 ? 'no laborable' : 'laborable';
+  const nombre = exception?.descripcion ? `, ${exception.descripcion}` : '';
+  return `${formatLongDate(date)}: ${tipo}${nombre}, ${formatDayHours(hours)}`;
+}
+
+/** Nombre de la excepción que fija el día: su descripción o, si no la tiene, su tipo. */
+export function exceptionName(exception: { tipo: ScheduleExceptionTipo; descripcion?: string }): string {
+  return exception.descripcion ?? TIPO_LABELS[exception.tipo];
+}

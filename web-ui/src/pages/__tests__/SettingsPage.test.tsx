@@ -458,67 +458,25 @@ describe('SettingsPage - Horario Laboral Section', () => {
     tipo: 'festivo' as const,
     descripcion: 'Asunción',
   };
-  const intensiva = {
-    start: '2025-06-30',
-    end: '2025-09-05',
-    dailyHours: 7,
-    tipo: 'intensiva' as const,
-    descripcion: 'Jornada intensiva',
-  };
 
-  // The exception rows have no id, so they are reached through the schedule card.
-  const getScheduleCard = () => {
-    const card = screen.getByText(/horario laboral/i).closest('.rounded-xl');
-    if (!card) throw new Error('Schedule card not found');
-    return card as HTMLElement;
-  };
-  const getDateInputs = () =>
-    Array.from(getScheduleCard().querySelectorAll('input[type="date"]')) as HTMLInputElement[];
-  const getRemoveButtons = () =>
-    getSection(/horario laboral/i)
-      .getAllByRole('button')
-      .filter((button) => button.querySelector('svg[class*="trash"]'));
-
-  it('should keep tipo and descripcion when Guardar is clicked without editing', () => {
-    scheduleConfig.set({ exceptions: [festivo, intensiva] });
+  it('should not edit exceptions here: the Calendario laboral is the only place', () => {
+    scheduleConfig.set({ exceptions: [festivo] });
 
     renderPage();
     fireEvent.click(
       getSection(/horario laboral/i).getByRole('button', { name: /guardar/i })
     );
 
-    expect(scheduleConfig.get()?.exceptions).toEqual([festivo, intensiva]);
+    expect(getSection(/horario laboral/i).queryByRole('button', { name: /agregar/i })).toBeNull();
+    expect(document.querySelectorAll('input[type="date"]')).toHaveLength(0);
+    expect(scheduleConfig.get()?.exceptions).toEqual([festivo]);
   });
 
-  it('should keep tipo and descripcion when exceptions are added, edited and removed', () => {
-    scheduleConfig.set({ exceptions: [festivo, intensiva] });
-
+  it('should link to the Calendario laboral screen', () => {
     renderPage();
-    expect(getDateInputs().map((input) => input.value)).toEqual([
-      '2025-08-15',
-      '2025-08-15',
-      '2025-06-30',
-      '2025-09-05',
-    ]);
 
-    // Agregar: la fila nueva entra vacía
-    fireEvent.click(getSection(/horario laboral/i).getByRole('button', { name: /agregar/i }));
-    expect(getDateInputs()).toHaveLength(6);
-
-    // Editar el fin de la jornada intensiva
-    fireEvent.change(getDateInputs()[3], { target: { value: '2025-09-12' } });
-
-    // Eliminar el festivo (primera fila)
-    fireEvent.click(getRemoveButtons()[0]);
-    expect(getDateInputs()).toHaveLength(4);
-
-    fireEvent.click(
-      getSection(/horario laboral/i).getByRole('button', { name: /guardar/i })
-    );
-
-    expect(scheduleConfig.get()?.exceptions).toEqual([
-      { ...intensiva, end: '2025-09-12' },
-      { start: '', end: '', dailyHours: 7 },
-    ]);
+    expect(
+      getSection(/horario laboral/i).getByRole('link', { name: /calendario laboral/i })
+    ).toHaveAttribute('href', '/calendario-laboral');
   });
 });

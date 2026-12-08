@@ -1,0 +1,66 @@
+/**
+ * Geometría de la rejilla anual: doce columnas de meses por días. Módulo puro,
+ * sin React ni almacenamiento; la pantalla solo pinta lo que sale de aquí.
+ */
+
+import { formatHM } from '@/lib/format';
+import { toLocalDateString } from '@/features/time-tracker/lib/localDate';
+
+const MONTH_LABELS = [
+  'Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio',
+  'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
+];
+
+export interface YearDay {
+  /** YYYY-MM-DD */
+  date: string;
+  day: number;
+}
+
+export interface YearMonth {
+  month: number;
+  label: string;
+  days: YearDay[];
+}
+
+/** Fecha `YYYY-MM-DD` que existe de verdad (descarta 2025-02-30). */
+export function isDateKey(value: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const [year, month, day] = value.split('-').map(Number);
+  const date = new Date(Date.UTC(year, month - 1, day));
+  return (
+    date.getUTCFullYear() === year &&
+    date.getUTCMonth() === month - 1 &&
+    date.getUTCDate() === day
+  );
+}
+
+export function yearMonths(year: number): YearMonth[] {
+  return MONTH_LABELS.map((label, month) => {
+    const daysInMonth = new Date(year, month + 1, 0).getDate();
+    const days = Array.from({ length: daysInMonth }, (_, index) => ({
+      date: toLocalDateString(new Date(year, month, index + 1)),
+      day: index + 1,
+    }));
+    return { month, label, days };
+  });
+}
+
+/** Desplaza una fecha `YYYY-MM-DD` en días, cruzando meses y años. */
+export function shiftDate(date: string, days: number): string {
+  const [year, month, day] = date.split('-').map(Number);
+  return toLocalDateString(new Date(year, month - 1, day + days));
+}
+
+/** Horas de la casilla, sin sufijo: `8:15`, `7`, `0`. */
+export function formatCellHours(hours: number): string {
+  const minutes = Math.round(hours * 60);
+  if (minutes === 0) return '0';
+  if (minutes % 60 === 0) return String(minutes / 60);
+  return formatHM(minutes * 60);
+}
+
+/** Horas del día como se leen en un texto: `8:15 h`, `7 h`, `0 h`. */
+export function formatDayHours(hours: number): string {
+  return `${formatCellHours(hours)} h`;
+}
