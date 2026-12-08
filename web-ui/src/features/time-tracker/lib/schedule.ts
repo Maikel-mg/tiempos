@@ -30,6 +30,13 @@ const DEFAULT_START_TIME = '09:00';
 
 const DAY_NAMES = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'] as const;
 
+export interface DaySchedule {
+  /** Horas objetivo del día: lo mismo que devuelve `getDailyTarget`. */
+  hours: number;
+  /** Excepción que fija esas horas, o `null` si mandan el horario y el día. */
+  exception: ScheduleException | null;
+}
+
 /** Una fila sin tipo es de antes de #189: 0 h es un festivo, el resto una especial. */
 export function normalizeException(row: StoredScheduleException): ScheduleException {
   return { ...row, tipo: row.tipo ?? (row.dailyHours === 0 ? 'festivo' : 'especial') };
@@ -58,10 +65,13 @@ function resolveSchedule(): ScheduleConfig {
 }
 
 /**
- * Resuelve el target de horas para una fecha dada.
- * Primero verifica excepciones por rango de fechas, luego cae al horario semanal default.
+ * Resuelve el objetivo de horas para una fecha dada, junto con la excepción que
+ * lo fija. Primero verifica excepciones por rango de fechas, luego cae al
+ * horario semanal default.
+ *
+ * La rejilla del Calendario laboral pinta esto y no reimplementa la resolución.
  */
-export function getDailyTarget(date: string): number {
+export function getDaySchedule(date: string): DaySchedule {
   const schedule = resolveSchedule();
 
   // Resolve default for this day
@@ -70,7 +80,7 @@ export function getDailyTarget(date: string): number {
   const defaultHours = schedule.defaultHours[dayName] ?? 0;
 
   // If default is 0 (weekend/holiday), always return 0 — exceptions don't override off days
-  if (defaultHours === 0) return 0;
+  if (defaultHours === 0) return { hours: 0, exception: null };
 
   // Check exceptions — only apply to working days. Si varias contienen la fecha
   // gana la de rango más corto (ADR 0003), no la primera de la lista; el orden
@@ -85,7 +95,12 @@ export function getDailyTarget(date: string): number {
     winnerLength = length;
   }
 
-  return winner?.dailyHours ?? defaultHours;
+  return { hours: winner?.dailyHours ?? defaultHours, exception: winner };
+}
+
+/** Target de horas de la fecha, que es el de `getDaySchedule`. */
+export function getDailyTarget(date: string): number {
+  return getDaySchedule(date).hours;
 }
 
 /**
