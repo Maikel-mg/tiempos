@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { formatDayHours, isDateKey, shiftDate, yearMonths } from '../year-grid';
+import { formatCellHours, formatDayHours, isDateKey, shiftDate, yearMonths } from '../year-grid';
 
 describe('yearMonths', () => {
   it('devuelve los doce meses del año con sus días', () => {
@@ -45,5 +45,14 @@ describe('formatDayHours', () => {
     expect(formatDayHours(8.25)).toBe('8:15 h');
     expect(formatDayHours(7)).toBe('7 h');
     expect(formatDayHours(0)).toBe('0 h');
+  });
+});
+
+describe('formatCellHours', () => {
+  it('escribe las horas de la casilla sin sufijo', () => {
+    expect(formatCellHours(8.25)).toBe('8:15');
+    expect(formatCellHours(7)).toBe('7');
+    expect(formatCellHours(6.5)).toBe('6:30');
+    expect(formatCellHours(0)).toBe('0');
   });
 });

@@ -65,7 +65,7 @@ describe('WorkCalendarPage', () => {
     expect(screen.getByText('2025')).toBeInTheDocument();
 
     // 2025-03-10 es lunes: 8,25 h del horario semanal
-    expect(cell('2025-03-10').textContent).toContain('8:15 h');
+    expect(cell('2025-03-10').getAttribute('aria-label')).toContain('8:15 h');
     expect(getDailyTarget('2025-03-10')).toBe(8.25);
   });
 
@@ -73,10 +73,22 @@ describe('WorkCalendarPage', () => {
     scheduleConfig.set({ exceptions: [intensiva, asuncion] });
     renderPage();
 
-    expect(cell('2025-08-15').textContent).toContain('0 h');
-    expect(cell('2025-08-15').textContent).toContain('Asunción de la Virgen');
-    expect(cell('2025-07-16').textContent).toContain('7 h');
-    expect(cell('2025-07-16').textContent).toContain('Jornada intensiva');
+    expect(cell('2025-08-15').getAttribute('aria-label')).toContain('0 h');
+    expect(cell('2025-08-15').getAttribute('aria-label')).toContain('Asunción de la Virgen');
+    expect(cell('2025-07-16').getAttribute('aria-label')).toContain('7 h');
+    expect(cell('2025-07-16').getAttribute('aria-label')).toContain('Jornada intensiva');
+  });
+
+  it('la casilla enseña día y horas en una línea, sin el texto del tipo', () => {
+    scheduleConfig.set({ exceptions: [intensiva, asuncion] });
+    renderPage();
+
+    // Día y horas, y nada más: el tipo se lee por el color y el aria-label.
+    expect(cell('2025-08-15').textContent).toBe('15 0');
+    expect(cell('2025-07-16').textContent).toBe('16 7');
+    expect(cell('2025-03-10').textContent).toBe('10 8:15');
+    expect(cell('2025-08-15').textContent).not.toContain('Asunción');
+    expect(cell('2025-08-15').getAttribute('title')).toContain('Asunción de la Virgen');
   });
 
   it('cada casilla anuncia fecha, horas y tipo al lector de pantalla', () => {
@@ -110,7 +122,7 @@ describe('WorkCalendarPage', () => {
         descripcion: 'Víspera de Jueves Santo',
       },
     ]);
-    expect(cell('2025-04-16').textContent).toContain('0 h');
+    expect(cell('2025-04-16').getAttribute('aria-label')).toContain('0 h');
     expect(toast.success).toHaveBeenCalled();
   });
 
@@ -124,7 +136,7 @@ describe('WorkCalendarPage', () => {
     await user.click(within(dialog).getByRole('button', { name: /borrar «jornada intensiva»/i }));
 
     expect(scheduleConfig.get()?.exceptions).toEqual([]);
-    expect(cell('2025-07-16').textContent).toContain('8:15 h');
+    expect(cell('2025-07-16').getAttribute('aria-label')).toContain('8:15 h');
   });
 
   it('permite marcar una jornada especial con sus horas', async () => {
@@ -148,7 +160,7 @@ describe('WorkCalendarPage', () => {
         descripcion: 'Víspera',
       },
     ]);
-    expect(cell('2025-04-30').textContent).toContain('6:30 h');
+    expect(cell('2025-04-30').getAttribute('aria-label')).toContain('6:30 h');
   });
 
   it('navega entre casillas con las flechas del teclado', () => {
@@ -174,17 +186,17 @@ describe('WorkCalendarPage', () => {
     scheduleConfig.set({ exceptions: [asuncion] });
     renderPage();
 
-    expect(cell('2025-08-15').textContent).toContain('Asunción de la Virgen');
+    expect(cell('2025-08-15').getAttribute('aria-label')).toContain('Asunción de la Virgen');
 
     await user.click(screen.getByRole('button', { name: /año siguiente/i }));
 
     expect(screen.getByText('2026')).toBeInTheDocument();
-    expect(cell('2026-08-15').textContent).not.toContain('Asunción de la Virgen');
+    expect(cell('2026-08-15').getAttribute('aria-label')).not.toContain('Asunción de la Virgen');
     // 2026-08-15 es sábado: el horario semanal manda
-    expect(cell('2026-08-15').textContent).toContain('0 h');
+    expect(cell('2026-08-15').getAttribute('aria-label')).toContain('0 h');
 
     await user.click(screen.getByRole('button', { name: /año anterior/i }));
-    expect(cell('2025-08-15').textContent).toContain('Asunción de la Virgen');
+    expect(cell('2025-08-15').getAttribute('aria-label')).toContain('Asunción de la Virgen');
   });
 
   it('un CSV con una línea inválida no guarda ninguna excepción e identifica la línea', async () => {
@@ -223,8 +235,8 @@ describe('WorkCalendarPage', () => {
     await user.click(within(dialog).getByRole('button', { name: /importar/i }));
 
     expect(scheduleConfig.get()?.exceptions).toHaveLength(3);
-    expect(cell('2025-01-01').textContent).toContain('0 h');
-    expect(cell('2025-07-16').textContent).toContain('7 h');
+    expect(cell('2025-01-01').getAttribute('aria-label')).toContain('0 h');
+    expect(cell('2025-07-16').getAttribute('aria-label')).toContain('7 h');
   });
 
   it('da de alta la jornada intensiva como un rango de fechas', async () => {
@@ -243,7 +255,7 @@ describe('WorkCalendarPage', () => {
     await user.click(within(dialog).getByRole('button', { name: /guardar tramo/i }));
 
     expect(scheduleConfig.get()?.exceptions).toEqual([intensiva]);
-    expect(cell('2025-07-16').textContent).toContain('7 h');
-    expect(cell('2025-09-08').textContent).toContain('8:15 h');
+    expect(cell('2025-07-16').getAttribute('aria-label')).toContain('7 h');
+    expect(cell('2025-09-08').getAttribute('aria-label')).toContain('8:15 h');
   });
 });

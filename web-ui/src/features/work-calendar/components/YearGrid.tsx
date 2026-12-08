@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
 import type { ScheduleExceptionTipo } from '@/config/stores';
 import { resolveDay, type ScheduleSettings } from '@/features/time-tracker/lib/schedule';
-import { describeDay, exceptionName } from '../lib/day-labels';
-import { formatDayHours, shiftDate, yearMonths, type YearDay } from '../lib/year-grid';
+import { describeDay } from '../lib/day-labels';
+import { formatCellHours, shiftDate, yearMonths, type YearDay } from '../lib/year-grid';
 
 /** Días del mes más largo: la rejilla siempre tiene 31 filas. */
 const ROWS = 31;
@@ -54,19 +54,17 @@ function DayCell({ day, settings, onPickDay }: DayCellProps) {
     <button
       type="button"
       data-date={day.date}
+      title={describeDay(day.date, schedule)}
       aria-label={describeDay(day.date, schedule)}
       onClick={() => onPickDay(day.date)}
       onKeyDown={moveFocus}
       className={cn(
-        'flex min-h-9 flex-col items-start overflow-hidden rounded border border-border/40 px-1 py-0.5 text-left text-[11px] leading-tight transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex min-h-5 items-center justify-between gap-1 overflow-hidden rounded-sm border border-border/30 px-1 text-[10px] leading-none tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         tone,
       )}
     >
-      <span className="font-medium">{day.day}</span>
-      <span>{formatDayHours(schedule.hours)}</span>
-      {schedule.exception && (
-        <span className="w-full truncate text-[10px] opacity-80">{exceptionName(schedule.exception)}</span>
-      )}
+      <span className="font-medium">{day.day}</span>{' '}
+      <span className="opacity-70">{formatCellHours(schedule.hours)}</span>
     </button>
   );
 }
@@ -80,10 +78,10 @@ export function YearGrid({ year, settings, onPickDay }: YearGridProps) {
       <div
         role="group"
         aria-label={`Días de ${year}`}
-        className="grid min-w-[62rem] grid-cols-12 gap-1"
+        className="grid min-w-[44rem] grid-cols-12 gap-0.5"
       >
         {months.map((month) => (
-          <div key={month.month} className="pb-1 text-center text-xs font-medium text-muted-foreground">
+          <div key={month.month} className="pb-1 text-center text-[11px] font-medium text-muted-foreground">
             {month.label}
           </div>
         ))}

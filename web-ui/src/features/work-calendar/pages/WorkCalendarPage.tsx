@@ -72,11 +72,11 @@ export function WorkCalendarPage() {
   };
 
   return (
-    <div className="mx-auto w-full max-w-[120rem] space-y-6 p-6">
+    <div className="mx-auto w-full max-w-[120rem] space-y-3 p-4">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Calendario laboral</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-xs text-muted-foreground">
             Las horas objetivo de cada fecha. Lo que se ve aquí es lo que usa el resto de la app.
           </p>
         </div>
@@ -99,7 +99,7 @@ export function WorkCalendarPage() {
         </div>
       </div>
 
-      <ul className="flex flex-wrap gap-4 text-xs text-muted-foreground">
+      <ul className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
         {LEYENDA.map(({ label, className }) => (
           <li key={label} className="flex items-center gap-1.5">
             <span className={`h-3 w-3 rounded-sm ${className}`} aria-hidden="true" />

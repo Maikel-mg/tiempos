@@ -52,10 +52,15 @@ export function shiftDate(date: string, days: number): string {
   return toLocalDateString(new Date(year, month - 1, day + days));
 }
 
-/** Horas del día como se leen en la casilla: `8:15 h`, `7 h`, `0 h`. */
-export function formatDayHours(hours: number): string {
+/** Horas de la casilla, sin sufijo: `8:15`, `7`, `0`. */
+export function formatCellHours(hours: number): string {
   const minutes = Math.round(hours * 60);
-  if (minutes === 0) return '0 h';
-  if (minutes % 60 === 0) return `${minutes / 60} h`;
-  return `${formatHM(minutes * 60)} h`;
+  if (minutes === 0) return '0';
+  if (minutes % 60 === 0) return String(minutes / 60);
+  return formatHM(minutes * 60);
+}
+
+/** Horas del día como se leen en un texto: `8:15 h`, `7 h`, `0 h`. */
+export function formatDayHours(hours: number): string {
+  return `${formatCellHours(hours)} h`;
 }
