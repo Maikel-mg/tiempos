@@ -12,13 +12,22 @@ import {
 } from './src/application/sql-executor';
 import { buildProjectsQuery, buildProjectsTreeQuery, buildProcessesQuery, buildMarcajesQuery, buildExecuteTimeEntriesSQL, buildCreateProcessSQL, type CreateProcessDTO } from './src/application/sp-builder';
 import { classifyEntries, type TimeEntry } from './src/application/entry-classifier';
+import { writeBackup, BackupValidationError } from './src/application/backup-writer';
 
 const app = express();
 const PORT = process.env.PORT || 3001;
 
 // Middleware
 app.use(cors());
-app.use(express.json());
+// El parser de JSON se elige por ruta: /api/backup lleva copias de hasta 16mb
+// y el límite por defecto de express.json (100kb) daría 413 antes de llegar al
+// middleware de la propia ruta.
+app.use((req, res, next) => {
+  const parser = req.path === '/api/backup'
+    ? express.json({ limit: '16mb' })
+    : express.json();
+  parser(req, res, next);
+});
 
 app.get('/api/health', (_req: Request, res: Response) => {
   res.json({ status: 'ok', message: 'Backend server is running' });
@@ -319,6 +328,21 @@ app.post('/api/create-process', async (req: Request, res: Response) => {
         'Ensure all referenced entities exist'
       ]
     });
+  }
+});
+
+// --- Backup local: guarda la copia de los datos del navegador en backups/ ---
+app.post('/api/backup', (req: Request, res: Response) => {
+  try {
+    const { file, bytes } = writeBackup(req.body);
+    res.json({ ok: true, file, bytes });
+  } catch (error: any) {
+    if (error instanceof BackupValidationError) {
+      res.status(400).json({ ok: false, message: error.message });
+      return;
+    }
+    console.error('Backup Error:', error.message);
+    res.status(500).json({ ok: false, message: error.message });
   }
 });
 
