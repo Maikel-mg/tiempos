@@ -13,6 +13,7 @@ import {
   SidebarGroupContent,
 } from "@/components/ui/sidebar"
 import {
+  CalendarDays,
   CalendarRange,
   LayoutDashboard,
   Timer,
@@ -55,6 +56,11 @@ const mainNavItems = [
     title: "Mis Tareas",
     url: "/my-tasks",
     icon: ListTodo,
+  },
+  {
+    title: "Calendario laboral",
+    url: "/calendario-laboral",
+    icon: CalendarDays,
   },
 ]
 

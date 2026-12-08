@@ -9,6 +9,7 @@ import { TimeTrackingPage } from './features/time-tracker/pages/TimeTrackingPage
 import { AgendaPage } from './features/agenda/pages/AgendaPage';
 import { AvailableTasksPage } from './features/time-tracker/pages/AvailableTasksPage';
 import { SettingsPage } from './pages/SettingsPage';
+import { WorkCalendarPage } from './features/work-calendar/pages/WorkCalendarPage';
 import { AppLayout } from './components/AppLayout';
 import { getMigrationResult, wasMigrationWarningShown, markMigrationWarningShown } from './lib/storage/IndexedDBStorage';
 
@@ -45,6 +46,7 @@ function App() {
                 <Route path="/my-tasks" element={<AvailableTasksPage />} />
                 <Route path="/time-tracker" element={<TimeTrackingPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
+                <Route path="/calendario-laboral" element={<WorkCalendarPage />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
             </Routes>
         </AppLayout>

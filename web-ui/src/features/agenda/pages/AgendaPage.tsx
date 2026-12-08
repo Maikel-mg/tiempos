@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { toast } from 'sonner';
 import { TimeTrackerBar } from '@/features/time-tracker/components/TimeTrackerBar';
 import { TimeEntryEditorDialog } from '@/features/time-tracker/components/TimeEntryEditorDialog';
@@ -61,7 +62,12 @@ export function AgendaPage() {
   const session = useTimeTrackingSession();
   const { entries, createEntry, updateEntry, timer, editor, markUnsynced } = session;
 
-  const [cursor, setCursor] = useState(() => toWorkday(todayKey()));
+  const [searchParams] = useSearchParams();
+  // `?date=YYYY-MM-DD` la fija el Calendario laboral al saltar a un día suyo.
+  const [cursor, setCursor] = useState(() => {
+    const target = searchParams.get('date') ?? '';
+    return toWorkday(/^\d{4}-\d{2}-\d{2}$/.test(target) ? target : todayKey());
+  });
   const [composer, setComposer] = useState<ComposerSlot | null>(null);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   /** Día cuyos marcajes están abiertos, si hay alguno. */

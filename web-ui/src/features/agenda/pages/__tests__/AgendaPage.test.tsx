@@ -149,6 +149,21 @@ describe('AgendaPage — Timeline del día laborable', () => {
     expect(container.textContent).not.toContain('08:00');
   });
 
+  it('abre el día que le pide el Calendario laboral con ?date', () => {
+    mockSession([entry('a', '2026-05-20', '09:00', '10:00', 'Del día pedido')]);
+
+    const { container } = render(
+      <MemoryRouter initialEntries={['/?date=2026-05-20']}>
+        <QueryClientProvider client={queryClient}>
+          <AgendaPage />
+        </QueryClientProvider>
+      </MemoryRouter>,
+    );
+
+    expect(container.textContent).toContain('miércoles 20 may 2026');
+    expect(container.textContent).toContain('Del día pedido');
+  });
+
   it('abre el viernes cuando hoy es fin de semana', () => {
     vi.setSystemTime(new Date('2026-06-13T10:00:00')); // sábado
     mockSession([entry('a', '2026-06-12', '09:00', '10:00', 'Del viernes')]);

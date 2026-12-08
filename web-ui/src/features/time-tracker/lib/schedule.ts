@@ -16,6 +16,9 @@ interface ScheduleConfig {
   exceptions: ScheduleException[];
 }
 
+/** Lo que necesita la resolución, sin la hora de entrada. */
+export type ScheduleSettings = Pick<ScheduleConfig, 'defaultHours' | 'exceptions'>;
+
 const DEFAULT_HOURS: Record<string, number> = {
   mon: 8.25,
   tue: 8.25,
@@ -65,19 +68,24 @@ function resolveSchedule(): ScheduleConfig {
 }
 
 /**
- * Resuelve el objetivo de horas para una fecha dada, junto con la excepción que
- * lo fija. Primero verifica excepciones por rango de fechas, luego cae al
- * horario semanal default.
- *
- * La rejilla del Calendario laboral pinta esto y no reimplementa la resolución.
+ * Ajustes del almacén ya normalizados. Sirve para resolver muchos días seguidos
+ * (la rejilla anual) sin releer la configuración una vez por fecha.
  */
-export function getDaySchedule(date: string): DaySchedule {
-  const schedule = resolveSchedule();
+export function getScheduleSettings(): ScheduleSettings {
+  const { defaultHours, exceptions } = resolveSchedule();
+  return { defaultHours, exceptions };
+}
 
+/**
+ * Resolución pura del día: las horas objetivo y la excepción que las fija.
+ * Primero verifica excepciones por rango de fechas, luego cae al horario
+ * semanal default.
+ */
+export function resolveDay(date: string, settings: ScheduleSettings): DaySchedule {
   // Resolve default for this day
   const dayOfWeek = new Date(date + 'T12:00:00').getDay();
   const dayName = DAY_NAMES[dayOfWeek];
-  const defaultHours = schedule.defaultHours[dayName] ?? 0;
+  const defaultHours = settings.defaultHours[dayName] ?? 0;
 
   // If default is 0 (weekend/holiday), always return 0 — exceptions don't override off days
   if (defaultHours === 0) return { hours: 0, exception: null };
@@ -87,7 +95,7 @@ export function getDaySchedule(date: string): DaySchedule {
   // solo decide los empates.
   let winner: ScheduleException | null = null;
   let winnerLength = Infinity;
-  for (const exception of schedule.exceptions) {
+  for (const exception of settings.exceptions) {
     if (date < exception.start || date > exception.end) continue;
     const length = rangeLength(exception);
     if (length === null || length >= winnerLength) continue;
@@ -96,6 +104,14 @@ export function getDaySchedule(date: string): DaySchedule {
   }
 
   return { hours: winner?.dailyHours ?? defaultHours, exception: winner };
+}
+
+/**
+ * El día según la configuración guardada. La rejilla del Calendario laboral
+ * pinta esto y no reimplementa la resolución.
+ */
+export function getDaySchedule(date: string): DaySchedule {
+  return resolveDay(date, getScheduleSettings());
 }
 
 /** Target de horas de la fecha, que es el de `getDaySchedule`. */
