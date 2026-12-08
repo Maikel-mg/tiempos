@@ -82,6 +82,9 @@ export async function migrateToV3(tx: Transaction): Promise<{ updated: number }>
 /**
  * Base de datos IndexedDB para el TimeTracker usando Dexie.
  */
+// MANTENIMIENTO DEL ESQUEMA: al añadir o quitar tablas aquí, actualizar la lista
+// EXPECTED_TABLES de __tests__/schemaGuard.test.ts en el mismo commit. En Dexie, una
+// versión que omita una tabla la borra al abrir la base — el test lo impide.
 class TimeTrackerDB extends Dexie {
   timeEntries!: Table<TimeEntry, string>;
   timerState!: Table<TimerState, string>;
