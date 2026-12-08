@@ -27,6 +27,7 @@ import { toast } from 'sonner';
 import { dbConfig, wizardConfig, proposalConfig, scheduleConfig, remindersConfig } from '@/config/stores';
 import type { StoredScheduleException } from '@/config/stores';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
+import CopiasSection from '@/features/backup/CopiasSection';
 import { showReminderNotification } from '@/lib/notifications';
 import { useTestDbConnection } from '@/features/db-connection';
 import { ImportEntriesCard } from '@/features/time-tracker/components/ImportEntriesCard';
@@ -871,6 +872,8 @@ export function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        <CopiasSection />
       </div>
     </div>
   );
