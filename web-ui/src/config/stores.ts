@@ -86,6 +86,44 @@ export const scheduleConfig = defineConfig('schedule', {
 });
 
 /**
+ * Bolsa anual de vacaciones: cuántos días tiene y a cuántas horas se imputa
+ * cada uno (ADR 0004).
+ */
+export interface VacationBag {
+  id: string;
+  nombre: string;
+  dias: number;
+  horasPorDia: number;
+}
+
+/** Un día marcado como vacaciones y el Registro que se creó contra la tarea común. */
+export interface VacationDay {
+  bagId: string;
+  entryId?: string;
+}
+
+export interface VacationYear {
+  bags: VacationBag[];
+  /** `YYYY-MM-DD` → día de vacaciones. */
+  days: Record<string, VacationDay>;
+}
+
+/** La tarea común (de otro departamento) contra la que se imputan las vacaciones. */
+export interface VacationTarget {
+  proceso: number;
+  nombre: string;
+}
+
+/**
+ * Vacation configuration store
+ * Bolsas de días por año, los días marcados y la tarea donde se imputan
+ */
+export const vacationConfig = defineConfig('vacation', {
+  target: { type: 'object', default: null as VacationTarget | null },
+  years: { type: 'object', default: {} as Record<string, VacationYear> }
+});
+
+/**
  * Reminder configuration store
  * Stores the two work reminders: a periodic check while the timer runs, and a
  * nudge when the timer was never started after the workday began.

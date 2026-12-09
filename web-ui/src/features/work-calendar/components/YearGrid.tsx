@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import type { ScheduleExceptionTipo } from '@/config/stores';
+import type { ScheduleExceptionTipo, VacationBag } from '@/config/stores';
 import { resolveDay, type ScheduleSettings } from '@/features/time-tracker/lib/schedule';
 import { describeDay } from '../lib/day-labels';
 import { formatCellHours, shiftDate, yearMonths, type YearDay } from '../lib/year-grid';
@@ -14,6 +14,9 @@ const TIPO_CLASS: Record<ScheduleExceptionTipo, string> = {
   especial: 'bg-primary/10 text-primary hover:bg-primary/20',
 };
 
+/** Un día de vacaciones se distingue de un festivo: los dos son 0 h, pero no son lo mismo. */
+const VACACIONES_CLASS = 'bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300';
+
 /** Flechas: un día a los lados, una semana arriba y abajo (ADR 0003). */
 const ARROW_DAYS: Record<string, number> = {
   ArrowRight: 1,
@@ -25,22 +28,27 @@ const ARROW_DAYS: Record<string, number> = {
 interface YearGridProps {
   year: number;
   settings: ScheduleSettings;
+  /** Fecha → bolsa de vacaciones del año visible. */
+  vacations?: Record<string, VacationBag>;
   onPickDay: (date: string) => void;
 }
 
 interface DayCellProps {
   day: YearDay;
   settings: ScheduleSettings;
+  vacation?: VacationBag | null;
   onPickDay: (date: string) => void;
 }
 
-function DayCell({ day, settings, onPickDay }: DayCellProps) {
+function DayCell({ day, settings, vacation, onPickDay }: DayCellProps) {
   const schedule = resolveDay(day.date, settings);
-  const tone = schedule.exception
-    ? TIPO_CLASS[schedule.exception.tipo]
-    : schedule.hours === 0
-      ? 'bg-muted/40 text-muted-foreground'
-      : 'hover:bg-accent';
+  const tone = vacation
+    ? VACACIONES_CLASS
+    : schedule.exception
+      ? TIPO_CLASS[schedule.exception.tipo]
+      : schedule.hours === 0
+        ? 'bg-muted/40 text-muted-foreground'
+        : 'hover:bg-accent';
 
   const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     const delta = ARROW_DAYS[event.key];
@@ -54,8 +62,8 @@ function DayCell({ day, settings, onPickDay }: DayCellProps) {
     <button
       type="button"
       data-date={day.date}
-      title={describeDay(day.date, schedule)}
-      aria-label={describeDay(day.date, schedule)}
+      title={describeDay(day.date, schedule, vacation)}
+      aria-label={describeDay(day.date, schedule, vacation)}
       onClick={() => onPickDay(day.date)}
       onKeyDown={moveFocus}
       className={cn(
@@ -70,7 +78,7 @@ function DayCell({ day, settings, onPickDay }: DayCellProps) {
 }
 
 /** Rejilla del año: doce columnas de meses por días en filas. */
-export function YearGrid({ year, settings, onPickDay }: YearGridProps) {
+export function YearGrid({ year, settings, vacations = {}, onPickDay }: YearGridProps) {
   const months = useMemo(() => yearMonths(year), [year]);
 
   return (
@@ -89,7 +97,13 @@ export function YearGrid({ year, settings, onPickDay }: YearGridProps) {
           months.map((month) => {
             const day = month.days[row];
             return day ? (
-              <DayCell key={day.date} day={day} settings={settings} onPickDay={onPickDay} />
+              <DayCell
+                key={day.date}
+                day={day}
+                settings={settings}
+                vacation={vacations[day.date]}
+                onPickDay={onPickDay}
+              />
             ) : (
               <div key={`${month.month}-${row}`} aria-hidden="true" />
             );

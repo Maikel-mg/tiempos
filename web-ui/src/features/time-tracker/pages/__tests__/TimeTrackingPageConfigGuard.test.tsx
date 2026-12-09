@@ -40,6 +40,9 @@ vi.mock('@/config/stores', () => ({
       exceptions: [],
     }),
   },
+  vacationConfig: {
+    get: () => ({ target: null, years: {} }),
+  },
 }));
 
 vi.mock('@/lib/task-mapping-storage', () => ({

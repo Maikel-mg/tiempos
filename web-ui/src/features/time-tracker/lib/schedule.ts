@@ -4,7 +4,7 @@
  * Lee la configuración desde scheduleConfig (config store).
  */
 
-import { scheduleConfig } from '@/config/stores';
+import { scheduleConfig, vacationConfig } from '@/config/stores';
 import type { StoredScheduleException } from '@/config/stores';
 import { parseHHMM } from '@/lib/format';
 import type { ScheduleException } from '../types';
@@ -17,7 +17,10 @@ interface ScheduleConfig {
 }
 
 /** Lo que necesita la resolución, sin la hora de entrada. */
-export type ScheduleSettings = Pick<ScheduleConfig, 'defaultHours' | 'exceptions'>;
+export type ScheduleSettings = Pick<ScheduleConfig, 'defaultHours' | 'exceptions'> & {
+  /** Fechas marcadas como vacaciones: ese día no tiene jornada (ADR 0004). */
+  vacationDays?: string[];
+};
 
 const DEFAULT_HOURS: Record<string, number> = {
   mon: 8.25,
@@ -73,7 +76,12 @@ function resolveSchedule(): ScheduleConfig {
  */
 export function getScheduleSettings(): ScheduleSettings {
   const { defaultHours, exceptions } = resolveSchedule();
-  return { defaultHours, exceptions };
+  const years = vacationConfig.get()?.years ?? {};
+  return {
+    defaultHours,
+    exceptions,
+    vacationDays: Object.values(years).flatMap((year) => Object.keys(year.days)),
+  };
 }
 
 /**
@@ -82,6 +90,10 @@ export function getScheduleSettings(): ScheduleSettings {
  * semanal default.
  */
 export function resolveDay(date: string, settings: ScheduleSettings): DaySchedule {
+  // Un día de vacaciones no reparte horas: no hay jornada, no hay nada que
+  // cuadrar y ningún recordatorio tiene sentido (ADR 0004).
+  if (settings.vacationDays?.includes(date)) return { hours: 0, exception: null };
+
   // Resolve default for this day
   const dayOfWeek = new Date(date + 'T12:00:00').getDay();
   const dayName = DAY_NAMES[dayOfWeek];
@@ -138,6 +150,14 @@ export function estimateHoursForRange(start: string, end: string): number {
   return Math.round(hours * 100) / 100;
 }
 
+/** Minutos de la hora de entrada configurada; `null` si no es usable. */
+export function getConfiguredStart(): number | null {
+  const minutes = parseHHMM(resolveSchedule().startTime);
+  // Una hora de entrada vacía o mal formada desactiva el aviso en vez de
+  // propagar un NaN que lo dejaría mudo sin explicación.
+  return Number.isFinite(minutes) ? minutes : null;
+}
+
 /**
  * Hora de entrada de la jornada, en minutos desde medianoche.
  *
@@ -147,8 +167,5 @@ export function estimateHoursForRange(start: string, end: string): number {
  */
 export function getWorkdayStart(date: string): number | null {
   if (getDailyTarget(date) === 0) return null;
-  const minutes = parseHHMM(resolveSchedule().startTime);
-  // Una hora de entrada vacía o mal formada desactiva el aviso en vez de
-  // propagar un NaN que lo dejaría mudo sin explicación.
-  return Number.isFinite(minutes) ? minutes : null;
+  return getConfiguredStart();
 }

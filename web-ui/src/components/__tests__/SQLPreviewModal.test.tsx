@@ -34,6 +34,9 @@ vi.mock('@/config/stores', () => ({
             exceptions: [],
         }),
     },
+    vacationConfig: {
+        get: () => ({ target: null, years: {} }),
+    },
 }));
 
 // Helper to format date as used in component

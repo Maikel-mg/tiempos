@@ -3,7 +3,7 @@
  * cuántas horas suma. Módulo puro; lo usan el texto visible y el `aria-label`.
  */
 
-import type { ScheduleExceptionTipo } from '@/config/stores';
+import type { ScheduleExceptionTipo, VacationBag } from '@/config/stores';
 import type { DaySchedule } from '@/features/time-tracker/lib/schedule';
 import { formatDayHours } from './year-grid';
 
@@ -25,8 +25,14 @@ export function formatLongDate(date: string): string {
 /**
  * Etiqueta accesible del día: fecha, tipo, nombre de la excepción y horas, en
  * ese orden, para que un lector de pantalla no tenga que deducirlo del color.
+ * Un día de vacaciones se anuncia como tal, con su bolsa, y sin horas.
  */
-export function describeDay(date: string, { hours, exception }: DaySchedule): string {
+export function describeDay(
+  date: string,
+  { hours, exception }: DaySchedule,
+  vacation?: VacationBag | null,
+): string {
+  if (vacation) return `${formatLongDate(date)}: vacaciones, ${vacation.nombre}, ${formatDayHours(0)}`;
   const tipo = exception ? TIPO_LABELS[exception.tipo] : hours === 0 ? 'no laborable' : 'laborable';
   const nombre = exception?.descripcion ? `, ${exception.descripcion}` : '';
   return `${formatLongDate(date)}: ${tipo}${nombre}, ${formatDayHours(hours)}`;

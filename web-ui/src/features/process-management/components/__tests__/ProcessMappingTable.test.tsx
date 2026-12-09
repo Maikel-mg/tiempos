@@ -27,6 +27,9 @@ vi.mock('@/config/stores', () => ({
       exceptions: [],
     }),
   },
+  vacationConfig: {
+    get: () => ({ target: null, years: {} }),
+  },
 }));
 
 // Mock ProcessSelector to avoid full render complexity here

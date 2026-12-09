@@ -2,16 +2,28 @@ import { render, screen, fireEvent, within, cleanup } from '@testing-library/rea
 import userEvent from '@testing-library/user-event';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { MemoryRouter } from 'react-router-dom';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { toast } from 'sonner';
 import { WorkCalendarPage } from '../pages/WorkCalendarPage';
-import { scheduleConfig } from '@/config/stores';
+import { scheduleConfig, vacationConfig } from '@/config/stores';
 import { getDailyTarget } from '@/features/time-tracker/lib/schedule';
+import { timeTrackingService } from '@/features/time-tracker/services/timeTrackingService';
 
 vi.mock('sonner', () => ({
   toast: {
     success: vi.fn(),
     error: vi.fn(),
     info: vi.fn(),
+  },
+}));
+
+// La persistencia no es lo que se prueba aquí: basta con ver qué se le pide.
+vi.mock('@/features/time-tracker/services/timeTrackingService', () => ({
+  timeTrackingService: {
+    createEntry: vi.fn(async () => ({ id: 'entry-1' })),
+    updateEntry: vi.fn(async () => ({ id: 'entry-1' })),
+    getEntry: vi.fn(async () => ({ id: 'entry-1', synced: false })),
+    deleteEntry: vi.fn(async () => undefined),
   },
 }));
 
@@ -32,9 +44,11 @@ const asuncion = {
 
 const renderPage = () =>
   render(
-    <MemoryRouter>
-      <WorkCalendarPage />
-    </MemoryRouter>,
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <MemoryRouter>
+        <WorkCalendarPage />
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 
 /** Casilla del día; el año visible es 2025 (reloj congelado en el test). */
@@ -49,6 +63,7 @@ describe('WorkCalendarPage', () => {
     // Congela solo Date: el reloj del sistema fija el año por defecto y "hoy".
     vi.setSystemTime(new Date('2025-06-11T10:00:00'));
     scheduleConfig.reset();
+    vacationConfig.reset();
     vi.clearAllMocks();
   });
 
@@ -257,5 +272,113 @@ describe('WorkCalendarPage', () => {
     expect(scheduleConfig.get()?.exceptions).toEqual([intensiva]);
     expect(cell('2025-07-16').getAttribute('aria-label')).toContain('7 h');
     expect(cell('2025-09-08').getAttribute('aria-label')).toContain('8:15 h');
+  });
+
+  describe('vacaciones', () => {
+    const TAREA = { proceso: 4242, nombre: 'IPKWEB. Vacaciones' };
+
+    beforeEach(() => {
+      scheduleConfig.set({ exceptions: [intensiva] });
+      vacationConfig.set({ target: TAREA });
+    });
+
+    /** La bolsa que viene puesta es la primera del año (los 17 de intensiva). */
+    const marcarVacaciones = async (date: string) => {
+      const user = userEvent.setup();
+      await user.click(cell(date));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: /^marcar$/i }));
+    };
+
+    it('marca el día, lo deja a 0 h e imputa el tiempo a la tarea común', async () => {
+      renderPage();
+      expect(cell('2025-08-20').getAttribute('aria-label')).toContain('7 h');
+
+      await marcarVacaciones('2025-08-20');
+
+      // 17 días a 7 h: el Registro entra a las 09:00 y dura lo que dice la bolsa.
+      expect(timeTrackingService.createEntry).toHaveBeenCalledWith({
+        taskId: TAREA.proceso,
+        taskName: TAREA.nombre,
+        date: '2025-08-20',
+        startTime: '09:00',
+        endTime: '16:00',
+        description: 'Vacaciones · Jornada intensiva (obligatorios)',
+        recoverable: true,
+      });
+
+      expect(vacationConfig.get()?.years['2025'].days['2025-08-20']).toEqual({
+        bagId: 'intensiva',
+        entryId: 'entry-1',
+      });
+
+      // El día deja de repartir horas y la casilla lo dice.
+      expect(getDailyTarget('2025-08-20')).toBe(0);
+      expect(cell('2025-08-20').getAttribute('aria-label')).toContain('vacaciones');
+      expect(cell('2025-08-20').textContent).toBe('20 0');
+
+      // Y la bolsa lo descuenta: lo que se ve en el panel es lo que queda.
+      expect(screen.getByText(/1 de 17 · quedan 16/i)).toBeInTheDocument();
+    });
+
+    it('quitar el día borra el Registro y devuelve el día a su jornada', async () => {
+      vacationConfig.set({
+        years: { '2025': { bags: [{ id: 'intensiva', nombre: 'Jornada intensiva', dias: 17, horasPorDia: 7 }], days: { '2025-08-20': { bagId: 'intensiva', entryId: 'entry-1' } } } },
+      });
+      renderPage();
+
+      const user = userEvent.setup();
+      await user.click(cell('2025-08-20'));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: /quitar vacaciones/i }));
+
+      expect(timeTrackingService.deleteEntry).toHaveBeenCalledWith('entry-1');
+      expect(vacationConfig.get()?.years['2025'].days).toEqual({});
+      expect(cell('2025-08-20').getAttribute('aria-label')).toContain('7 h');
+    });
+
+    it('si el Registro ya está sincronizado no lo borra ni quita el día', async () => {
+      vi.mocked(timeTrackingService.getEntry).mockResolvedValueOnce({ id: 'entry-1', synced: true } as never);
+      vacationConfig.set({
+        years: { '2025': { bags: [{ id: 'intensiva', nombre: 'Jornada intensiva', dias: 17, horasPorDia: 7 }], days: { '2025-08-20': { bagId: 'intensiva', entryId: 'entry-1' } } } },
+      });
+      renderPage();
+
+      const user = userEvent.setup();
+      await user.click(cell('2025-08-20'));
+      const dialog = await screen.findByRole('dialog');
+      await user.click(within(dialog).getByRole('button', { name: /quitar vacaciones/i }));
+
+      expect(timeTrackingService.deleteEntry).not.toHaveBeenCalled();
+      expect(vacationConfig.get()?.years['2025'].days['2025-08-20']).toBeDefined();
+      expect(toast.error).toHaveBeenCalled();
+    });
+
+    it('sin tarea donde imputar no se puede marcar el día', async () => {
+      vacationConfig.set({ target: null });
+      renderPage();
+
+      const user = userEvent.setup();
+      await user.click(cell('2025-08-20'));
+      const dialog = await screen.findByRole('dialog');
+
+      expect(within(dialog).getByText(/configura arriba la tarea/i)).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', { name: /^marcar$/i })).not.toBeInTheDocument();
+    });
+
+    it('las bolsas se ajustan por año y el contador sigue lo marcado', async () => {
+      renderPage();
+
+      const dias = screen.getByLabelText(/días de a elegir/i);
+      fireEvent.change(dias, { target: { value: '6' } });
+
+      expect(vacationConfig.get()?.years['2025'].bags).toContainEqual({
+        id: 'elegir',
+        nombre: 'A elegir',
+        dias: 6,
+        horasPorDia: 8.25,
+      });
+      expect(screen.getByText(/0 de 6 · quedan 6/i)).toBeInTheDocument();
+    });
   });
 });
