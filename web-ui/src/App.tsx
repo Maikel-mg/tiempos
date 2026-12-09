@@ -12,8 +12,11 @@ import { SettingsPage } from './pages/SettingsPage';
 import { WorkCalendarPage } from './features/work-calendar/pages/WorkCalendarPage';
 import { AppLayout } from './components/AppLayout';
 import { getMigrationResult, wasMigrationWarningShown, markMigrationWarningShown } from './lib/storage/IndexedDBStorage';
+import { useBackupAutomatico } from './lib/backup/useBackupAutomatico';
 
 function App() {
+    useBackupAutomatico();
+
     useEffect(() => {
         const checkMigration = async () => {
             try {
