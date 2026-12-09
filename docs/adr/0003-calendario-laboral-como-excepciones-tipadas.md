@@ -10,7 +10,7 @@ La empresa entrega el Calendario laboral como una rejilla anual de horas por dí
 - **Una `jornada especial` es un día suelto con horas distintas de las de su día de la semana** (16 y 30 de abril a 7 h en el calendario de Ipartek). Existe como tipo propio porque no es festivo ni es un tramo.
 - **Cuando dos excepciones se pisan, gana la más corta.** El festivo de un día gana al rango de intensiva que lo contiene, sin importar el orden de alta. Si dos excepciones que contienen la fecha miden lo mismo (`end − start` igual), gana la primera de la lista; el orden solo decide ese empate. Sustituye la resolución actual por orden de la lista, que dependía de cuándo se guardó cada fila.
 - **La edición es una rejilla anual con selector de año.** Al hacer clic en un día se escribe una excepción con `start === end`; el usuario no teclea rangos de un día. Los festivos del año se pueden volcar pegando un CSV.
-- **Las vacaciones no entran en el Calendario laboral.** Los 17 + 5 + 3 días de vacaciones y libre disposición son saldo personal: se registran como Registros recuperables contra un Proceso, y el día sigue siendo laborable.
+- **Las vacaciones no entran en el Calendario laboral.** Los 17 + 5 + 3 días de vacaciones y libre disposición son saldo personal: no son horas que la empresa fije. Tienen su propio modelo y sus propios días marcados en la misma rejilla; ver el ADR 0004.
 - **El motor de balance no cambia.** Un día con objetivo 0 no tiene jornada, y trabajar en él sale como horas extra; es la regla que ya aplica a los fines de semana.
 
 ## Consecuencias

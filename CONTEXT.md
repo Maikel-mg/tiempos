@@ -108,6 +108,22 @@ _Avoid_: Horario, planning, calendario del equipo
 Día no laborable declarado por la empresa, con nombre propio (por ejemplo, «Navidad»). Es una Excepción de horario de 0 horas del tipo Festivo: un festivo no tiene horas que repartir.
 _Avoid_: Vacaciones, permiso, día libre, excepción genérica
 
+**Vacaciones**:
+Días de saldo personal que el trabajador elige. No son una Excepción de horario: se marcan como Día de vacaciones en la rejilla del Calendario laboral y salen de una Bolsa de vacaciones. El día marcado no tiene jornada y no pide marcajes, pero su tiempo se imputa a la Tarea común.
+_Avoid_: Ausencia, permiso retribuido, excepción de horario
+
+**Bolsa de vacaciones**:
+Grupo de días que se gasta junto, con sus horas por día, y se ajusta por año: en Ipartek, 17 días en jornada intensiva a 7 h, 5 días a elegir a 8,25 h y 3 de libre disposición.
+_Avoid_: Cupo, presupuesto de horas, vacaciones anuales
+
+**Día de vacaciones**:
+Fecha marcada como vacaciones, con la Bolsa a la que se carga y el Registro de tiempo que se creó contra la Tarea común. El día no reparte horas, así que ni genera deuda ni se paga del banco.
+_Avoid_: Día libre, ausencia, permiso recuperable
+
+**Tarea común**:
+Proceso de otro departamento contra el que se imputan las vacaciones para que la empresa las vea. Se configura una vez y es donde caen los Registros de los Días de vacaciones.
+_Avoid_: Proceso genérico, tarea de vacaciones del equipo
+
 **Excepción de horario**:
 Rango de fechas en el que la jornada diaria no son las horas del horario semanal. Lleva las horas del rango, una descripción opcional y un tipo: Festivo, Jornada intensiva o Jornada especial. La rejilla anual del Calendario laboral se edita escribiendo estas excepciones.
 _Avoid_: Día suelto, cambio de horario permanente, vacaciones

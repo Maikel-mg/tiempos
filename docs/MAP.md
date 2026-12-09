@@ -52,6 +52,7 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Sincronización con SQL Server (validación) | `web-ui/src/features/sync-validator/index.ts` |
 | Guard de configuración | `web-ui/src/features/time-tracker/hooks/useConfigGuard.ts` |
 | Calendario laboral: resolución de las horas objetivo de una fecha y sus excepciones | `web-ui/src/features/time-tracker/lib/schedule.ts` (store y tipos en `web-ui/src/config/stores.ts`) |
+| Vacaciones: bolsas anuales de días, días marcados y el tiempo imputado a la tarea común | `web-ui/src/features/work-calendar/lib/vacations.ts` (store en `web-ui/src/config/stores.ts`) |
 
 ## Frontend — Agenda (pantalla de entrada)
 
@@ -88,6 +89,7 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Propuestas de tarea (dominio) | `web-ui/src/domain/proposals/extract-local-proposals.ts` |
 | Test de conexión a BD | `web-ui/src/features/db-connection/mutations/useTestDbConnection.ts` |
 | Pantalla del Calendario laboral: rejilla anual, alta por día, tramos y carga por CSV | `web-ui/src/features/work-calendar/pages/WorkCalendarPage.tsx`, `lib/year-grid.ts`, `lib/csv-exceptions.ts`, `lib/calendar-exceptions.ts` |
+| Panel de vacaciones del año: bolsas, días consumidos y tarea donde se imputan | `web-ui/src/features/work-calendar/components/VacationsPanel.tsx` |
 
 ## Frontend — infraestructura
 
