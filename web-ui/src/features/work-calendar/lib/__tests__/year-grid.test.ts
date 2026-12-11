@@ -1,5 +1,13 @@
 import { describe, it, expect } from 'vitest';
-import { formatCellHours, formatDayHours, isDateKey, shiftDate, yearMonths } from '../year-grid';
+import {
+  formatCellHours,
+  formatDayHours,
+  formatTotalHours,
+  isDateKey,
+  shiftDate,
+  totalsOf,
+  yearMonths,
+} from '../year-grid';
 
 describe('yearMonths', () => {
   it('devuelve los doce meses del año con sus días', () => {
@@ -54,5 +62,29 @@ describe('formatCellHours', () => {
     expect(formatCellHours(7)).toBe('7');
     expect(formatCellHours(6.5)).toBe('6:30');
     expect(formatCellHours(0)).toBe('0');
+  });
+});
+
+describe('totalsOf', () => {
+  const dias = [{ date: '2025-01-01', day: 1 }, { date: '2025-01-02', day: 2 }, { date: '2025-01-04', day: 4 }];
+  const horas = (date: string) => ({ '2025-01-01': 0, '2025-01-02': 8.25, '2025-01-04': 7 } as Record<string, number>)[date] ?? 0;
+
+  it('suma las horas y cuenta los días que reparten', () => {
+    expect(totalsOf(dias, horas)).toEqual({ days: 2, hours: 15.25 });
+  });
+
+  it('un tramo sin jornada cuenta cero días y cero horas', () => {
+    expect(totalsOf(dias, () => 0)).toEqual({ days: 0, hours: 0 });
+  });
+
+  it('redondea a dos decimales para que el pie no arrastre ruido de coma flotante', () => {
+    expect(totalsOf(dias, () => 8.15).hours).toBe(24.45);
+  });
+});
+
+describe('formatTotalHours', () => {
+  it('escribe las horas en decimal, como las suma el Excel', () => {
+    expect(formatTotalHours(172.5)).toBe('172,5 h');
+    expect(formatTotalHours(7)).toBe('7 h');
   });
 });

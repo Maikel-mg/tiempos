@@ -297,3 +297,27 @@ describe('computeBalanceBreakdown', () => {
     expect(total).toBe(computeBanco(entries));
   });
 });
+
+describe('un día de vacaciones en el balance', () => {
+  /** El motor pregunta el objetivo del día; un día de vacaciones responde 0. */
+  const objetivoConVacaciones = (date: string) => (date === '2026-07-08' ? 0 : 8.25);
+
+  it('el día queda en cero: ni deuda ni horas extra', () => {
+    // El Registro de vacaciones va como permiso: no cuenta como trabajado.
+    const entries = [
+      makeEntry({ date: '2026-07-08', duration: 25200, recoverable: true, description: 'Vacaciones' }),
+    ];
+
+    expect(computeDailyBalance(entries, '2026-07-08', objetivoConVacaciones)).toBe(0);
+  });
+
+  it('no paga nada del banco: sin el día, el banco no baja', () => {
+    const entries = [
+      makeEntry({ date: '2026-07-06', duration: 32400 }), // 9 h un día de 8,25 → +45 min
+      makeEntry({ date: '2026-07-08', duration: 25200, recoverable: true, description: 'Vacaciones' }),
+    ];
+
+    // El banco suma el balance de los días con Registros; el de vacaciones aporta 0.
+    expect(computeBanco(entries, objetivoConVacaciones)).toBe(2700);
+  });
+});

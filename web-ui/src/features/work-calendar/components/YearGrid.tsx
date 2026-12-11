@@ -1,21 +1,39 @@
 import { useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import type { ScheduleExceptionTipo, VacationBag } from '@/config/stores';
-import { resolveDay, type ScheduleSettings } from '@/features/time-tracker/lib/schedule';
-import { describeDay } from '../lib/day-labels';
-import { formatCellHours, shiftDate, yearMonths, type YearDay } from '../lib/year-grid';
+import type { VacationBag } from '@/config/stores';
+import { resolveDay, type DaySchedule, type ScheduleSettings } from '@/features/time-tracker/lib/schedule';
+import { describeDay, kindOfDay, type DayKind } from '../lib/day-labels';
+import {
+  formatCellHours,
+  formatTotalHours,
+  shiftDate,
+  totalsOf,
+  yearMonths,
+  type YearDay,
+} from '../lib/year-grid';
 
 /** Días del mes más largo: la rejilla siempre tiene 31 filas. */
 const ROWS = 31;
 
-const TIPO_CLASS: Record<ScheduleExceptionTipo, string> = {
-  festivo: 'bg-destructive/10 text-destructive hover:bg-destructive/20',
-  intensiva: 'bg-amber-500/10 text-amber-700 hover:bg-amber-500/20 dark:text-amber-300',
-  especial: 'bg-primary/10 text-primary hover:bg-primary/20',
+/**
+ * Color de cada clase de día, con el contraste suficiente para leerse de un
+ * vistazo en filas de 20px. `cell` lo usan también los botones de la leyenda,
+ * así que la leyenda y la rejilla no pueden pintar distinto.
+ */
+export const KIND_STYLE: Record<DayKind, { cell: string; ring: string }> = {
+  laborable: { cell: 'hover:bg-accent', ring: 'ring-foreground/40' },
+  'no-laborable': { cell: 'bg-muted text-muted-foreground/70', ring: 'ring-muted-foreground/40' },
+  festivo: { cell: 'bg-destructive/25 text-destructive font-medium', ring: 'ring-destructive' },
+  intensiva: {
+    cell: 'bg-amber-500/30 text-amber-900 font-medium dark:text-amber-100',
+    ring: 'ring-amber-500',
+  },
+  especial: { cell: 'bg-primary/25 text-primary font-medium', ring: 'ring-primary' },
+  vacaciones: {
+    cell: 'bg-emerald-500/30 text-emerald-900 font-medium dark:text-emerald-100',
+    ring: 'ring-emerald-500',
+  },
 };
-
-/** Un día de vacaciones se distingue de un festivo: los dos son 0 h, pero no son lo mismo. */
-const VACACIONES_CLASS = 'bg-emerald-500/10 text-emerald-700 hover:bg-emerald-500/20 dark:text-emerald-300';
 
 /** Flechas: un día a los lados, una semana arriba y abajo (ADR 0003). */
 const ARROW_DAYS: Record<string, number> = {
@@ -30,25 +48,24 @@ interface YearGridProps {
   settings: ScheduleSettings;
   /** Fecha → bolsa de vacaciones del año visible. */
   vacations?: Record<string, VacationBag>;
+  /** Clase de día resaltada; el resto se apaga. */
+  highlight?: DayKind | null;
   onPickDay: (date: string) => void;
 }
 
 interface DayCellProps {
   day: YearDay;
-  settings: ScheduleSettings;
+  schedule: DaySchedule;
   vacation?: VacationBag | null;
+  highlight?: DayKind | null;
   onPickDay: (date: string) => void;
 }
 
-function DayCell({ day, settings, vacation, onPickDay }: DayCellProps) {
-  const schedule = resolveDay(day.date, settings);
-  const tone = vacation
-    ? VACACIONES_CLASS
-    : schedule.exception
-      ? TIPO_CLASS[schedule.exception.tipo]
-      : schedule.hours === 0
-        ? 'bg-muted/40 text-muted-foreground'
-        : 'hover:bg-accent';
+function DayCell({ day, schedule, vacation, highlight, onPickDay }: DayCellProps) {
+  const kind = kindOfDay(schedule, vacation);
+  const style = KIND_STYLE[kind];
+  const apagado = highlight != null && highlight !== kind;
+  const resaltado = highlight === kind;
 
   const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     const delta = ARROW_DAYS[event.key];
@@ -67,19 +84,43 @@ function DayCell({ day, settings, vacation, onPickDay }: DayCellProps) {
       onClick={() => onPickDay(day.date)}
       onKeyDown={moveFocus}
       className={cn(
-        'flex min-h-5 items-center justify-between gap-1 overflow-hidden rounded-sm border border-border/30 px-1 text-[10px] leading-none tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-        tone,
+        'flex min-h-5 items-center justify-between gap-1 overflow-hidden rounded-sm border border-border/30 px-1 text-[10px] leading-none tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        style.cell,
+        apagado && 'opacity-25',
+        resaltado && `ring-2 ring-inset ${style.ring}`,
       )}
     >
-      <span className="font-medium">{day.day}</span>{' '}
+      <span>{day.day}</span>{' '}
       <span className="opacity-70">{formatCellHours(schedule.hours)}</span>
     </button>
   );
 }
 
-/** Rejilla del año: doce columnas de meses por días en filas. */
-export function YearGrid({ year, settings, vacations = {}, onPickDay }: YearGridProps) {
+/**
+ * Rejilla del año: doce columnas de meses por días en filas, con el pie de cada
+ * mes (días y horas laborables) y el total del año.
+ *
+ * La jornada de cada fecha se resuelve una sola vez por render y se reutiliza
+ * para las casillas y para los totales, así que el pie no puede decir una cosa
+ * distinta que las casillas.
+ */
+export function YearGrid({ year, settings, vacations = {}, highlight = null, onPickDay }: YearGridProps) {
   const months = useMemo(() => yearMonths(year), [year]);
+
+  const schedules = useMemo(() => {
+    const map = new Map<string, DaySchedule>();
+    for (const month of months) {
+      for (const day of month.days) map.set(day.date, resolveDay(day.date, settings));
+    }
+    return map;
+  }, [months, settings]);
+
+  const hoursOf = (date: string) => schedules.get(date)?.hours ?? 0;
+  const totals = months.map((month) => totalsOf(month.days, hoursOf));
+  const yearTotals = totalsOf(
+    months.flatMap((month) => month.days),
+    hoursOf,
+  );
 
   return (
     <div className="overflow-x-auto">
@@ -96,12 +137,14 @@ export function YearGrid({ year, settings, vacations = {}, onPickDay }: YearGrid
         {Array.from({ length: ROWS }, (_, row) =>
           months.map((month) => {
             const day = month.days[row];
-            return day ? (
+            const schedule = day ? schedules.get(day.date) : null;
+            return day && schedule ? (
               <DayCell
                 key={day.date}
                 day={day}
-                settings={settings}
+                schedule={schedule}
                 vacation={vacations[day.date]}
+                highlight={highlight}
                 onPickDay={onPickDay}
               />
             ) : (
@@ -109,7 +152,21 @@ export function YearGrid({ year, settings, vacations = {}, onPickDay }: YearGrid
             );
           }),
         )}
+        {months.map((month, index) => (
+          <div
+            key={`total-${month.month}`}
+            title={`${month.label} ${year}: ${totals[index].days} días laborables, ${formatTotalHours(totals[index].hours)}`}
+            className="flex flex-col items-center gap-0.5 border-t border-border/60 pt-1 text-[10px] leading-none tabular-nums text-muted-foreground"
+          >
+            <span>{totals[index].days} d</span>
+            <span>{formatTotalHours(totals[index].hours)}</span>
+          </div>
+        ))}
       </div>
+
+      <p className="mt-2 text-right text-xs text-muted-foreground tabular-nums">
+        Año {year}: {yearTotals.days} días laborables · {formatTotalHours(yearTotals.hours)}
+      </p>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { ChevronLeft, ChevronRight, ClipboardPaste, Plus } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
@@ -10,14 +11,14 @@ import type { ScheduleException } from '@/features/time-tracker/types';
 import { DayDialog } from '../components/DayDialog';
 import { PasteCsvDialog } from '../components/PasteCsvDialog';
 import { RangeDialog } from '../components/RangeDialog';
-import { VacationsPanel } from '../components/VacationsPanel';
-import { YearGrid } from '../components/YearGrid';
+import { KIND_STYLE, YearGrid } from '../components/YearGrid';
 import {
   especialException,
   festivoException,
   removeExceptionRange,
   upsertDayException,
 } from '../lib/calendar-exceptions';
+import { KIND_LABELS, type DayKind } from '../lib/day-labels';
 import {
   bagOfDate,
   markVacation,
@@ -26,13 +27,13 @@ import {
   vacationYearOf,
 } from '../lib/vacations';
 
-const LEYENDA = [
-  { label: 'Laborable', className: 'bg-muted' },
-  { label: 'No laborable', className: 'bg-muted/40 border border-border/40' },
-  { label: 'Festivo', className: 'bg-destructive/20' },
-  { label: 'Jornada intensiva', className: 'bg-amber-500/20' },
-  { label: 'Jornada especial', className: 'bg-primary/20' },
-  { label: 'Vacaciones', className: 'bg-emerald-500/20' },
+const LEYENDA: DayKind[] = [
+  'laborable',
+  'no-laborable',
+  'festivo',
+  'intensiva',
+  'especial',
+  'vacaciones',
 ];
 
 /** Hora de entrada por defecto si la configurada no es usable. */
@@ -40,19 +41,21 @@ const START_FALLBACK = 9 * 60;
 
 /**
  * Calendario laboral: la rejilla de un año entero con las horas objetivo de cada
- * fecha y las excepciones que las fijan (ADR 0003), más las vacaciones (ADR 0004).
+ * fecha y las excepciones que las fijan (ADR 0003), más los días de vacaciones
+ * (ADR 0004).
  *
  * Lee y escribe en `scheduleConfig.exceptions` y en `vacationConfig`, que son las
  * únicas fuentes de verdad; no guarda nada propio. Lo que se ve en cada casilla
  * es exactamente lo que resuelve `resolveDay` para esa fecha, que es lo que usa
- * el resto de la app.
+ * el resto de la app. Las bolsas de vacaciones se configuran en Configuración:
+ * aquí solo se marcan días.
  */
 export function WorkCalendarPage() {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [settings, setSettings] = useState(getScheduleSettings);
   const [vacationYears, setVacationYears] = useState(() => vacationConfig.get()?.years ?? {});
-  const [target, setTarget] = useState(() => vacationConfig.get()?.target ?? null);
   const [selected, setSelected] = useState<string | null>(null);
+  const [highlight, setHighlight] = useState<DayKind | null>(null);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
 
@@ -61,7 +64,10 @@ export function WorkCalendarPage() {
     [vacationYears, year],
   );
   // Sin tarea configurada no hay dónde imputar el día, así que no se marca.
-  const bags = useMemo(() => (target ? vacationYear.bags : []), [target, vacationYear]);
+  const bags = useMemo(
+    () => (vacationConfig.get()?.target ? vacationYear.bags : []),
+    [vacationYear],
+  );
 
   /** Fecha → bolsa, para pintar y para el menú del día. */
   const vacationMarks = useMemo(() => {
@@ -75,7 +81,6 @@ export function WorkCalendarPage() {
 
   const refresh = () => {
     setVacationYears(vacationConfig.get()?.years ?? {});
-    setTarget(vacationConfig.get()?.target ?? null);
     setSettings(getScheduleSettings());
   };
 
@@ -114,6 +119,7 @@ export function WorkCalendarPage() {
    */
   const marcarVacaciones = async (date: string, bagId: string) => {
     const bag = vacationYear.bags.find((item) => item.id === bagId);
+    const target = vacationConfig.get()?.target;
     if (!target || !bag) return;
 
     const times = vacationEntryTimes(getConfiguredStart() ?? START_FALLBACK, bag.horasPorDia);
@@ -180,6 +186,11 @@ export function WorkCalendarPage() {
           <h1 className="text-2xl font-semibold tracking-tight">Calendario laboral</h1>
           <p className="text-xs text-muted-foreground">
             Las horas objetivo de cada fecha. Lo que se ve aquí es lo que usa el resto de la app.
+            Las bolsas de vacaciones se configuran en{' '}
+            <Link to="/settings" className="underline underline-offset-4 hover:text-foreground">
+              Configuración
+            </Link>
+            .
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -201,30 +212,36 @@ export function WorkCalendarPage() {
         </div>
       </div>
 
-      <VacationsPanel
-        year={year}
-        vacationYear={vacationYear}
-        target={target}
-        onYearChange={saveYear}
-        onTargetChange={(siguiente) => {
-          vacationConfig.set({ target: siguiente });
-          refresh();
-        }}
-      />
-
-      <ul className="flex flex-wrap gap-3 text-[11px] text-muted-foreground">
-        {LEYENDA.map(({ label, className }) => (
-          <li key={label} className="flex items-center gap-1.5">
-            <span className={`h-3 w-3 rounded-sm ${className}`} aria-hidden="true" />
-            {label}
-          </li>
-        ))}
+      <ul className="flex flex-wrap gap-1.5 text-[11px] text-muted-foreground">
+        {LEYENDA.map((kind) => {
+          const activo = highlight === kind;
+          return (
+            <li key={kind}>
+              <button
+                type="button"
+                aria-pressed={activo}
+                onClick={() => setHighlight(activo ? null : kind)}
+                title={
+                  activo ? 'Quitar el resaltado' : `Resaltar los días de tipo «${KIND_LABELS[kind]}»`
+                }
+                className={`flex items-center gap-1.5 rounded-sm px-1.5 py-0.5 transition-colors hover:bg-accent ${activo ? 'bg-accent text-foreground ring-1 ring-inset ' + KIND_STYLE[kind].ring : ''}`}
+              >
+                <span
+                  className={`h-3 w-3 rounded-sm border border-border/60 ${KIND_STYLE[kind].cell}`}
+                  aria-hidden="true"
+                />
+                {KIND_LABELS[kind]}
+              </button>
+            </li>
+          );
+        })}
       </ul>
 
       <YearGrid
         year={year}
         settings={settings}
         vacations={vacationMarks}
+        highlight={highlight}
         onPickDay={setSelected}
       />
 

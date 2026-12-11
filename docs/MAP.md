@@ -89,7 +89,8 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Propuestas de tarea (dominio) | `web-ui/src/domain/proposals/extract-local-proposals.ts` |
 | Test de conexión a BD | `web-ui/src/features/db-connection/mutations/useTestDbConnection.ts` |
 | Pantalla del Calendario laboral: rejilla anual, alta por día, tramos y carga por CSV | `web-ui/src/features/work-calendar/pages/WorkCalendarPage.tsx`, `lib/year-grid.ts`, `lib/csv-exceptions.ts`, `lib/calendar-exceptions.ts` |
-| Panel de vacaciones del año: bolsas, días consumidos y tarea donde se imputan | `web-ui/src/features/work-calendar/components/VacationsPanel.tsx` |
+| Panel de vacaciones: bolsas del año, días consumidos y tarea donde se imputan (Configuración) | `web-ui/src/features/work-calendar/components/VacationsCard.tsx` |
+| Pie de la rejilla anual: días y horas por mes y total del año | `web-ui/src/features/work-calendar/components/YearGrid.tsx`, `lib/year-grid.ts` (`totalsOf`) |
 
 ## Frontend — infraestructura
 

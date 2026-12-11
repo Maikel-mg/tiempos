@@ -13,6 +13,29 @@ export const TIPO_LABELS: Record<ScheduleExceptionTipo, string> = {
   especial: 'jornada especial',
 };
 
+/**
+ * De qué clase es una casilla de la rejilla. Es lo que se pinta de un color y lo
+ * que se puede resaltar: las excepciones, las vacaciones y, si no hay nada, lo
+ * que diga el horario.
+ */
+export type DayKind = ScheduleExceptionTipo | 'vacaciones' | 'laborable' | 'no-laborable';
+
+export const KIND_LABELS: Record<DayKind, string> = {
+  laborable: 'Laborable',
+  'no-laborable': 'No laborable',
+  festivo: 'Festivo',
+  intensiva: 'Jornada intensiva',
+  especial: 'Jornada especial',
+  vacaciones: 'Vacaciones',
+};
+
+/** La clase del día: manda la marca de vacaciones, después la excepción y, si no, las horas. */
+export function kindOfDay(schedule: DaySchedule, vacation?: VacationBag | null): DayKind {
+  if (vacation) return 'vacaciones';
+  if (schedule.exception) return schedule.exception.tipo;
+  return schedule.hours === 0 ? 'no-laborable' : 'laborable';
+}
+
 /** `2025-08-15` → `15 de agosto de 2025`. */
 export function formatLongDate(date: string): string {
   return new Date(`${date}T12:00:00`).toLocaleDateString('es-ES', {

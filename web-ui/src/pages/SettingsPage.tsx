@@ -29,6 +29,7 @@ import CopiasSection from '@/features/backup/CopiasSection';
 import { showReminderNotification } from '@/lib/notifications';
 import { useTestDbConnection } from '@/features/db-connection';
 import { ImportEntriesCard } from '@/features/time-tracker/components/ImportEntriesCard';
+import { VacationsCard } from '@/features/work-calendar/components/VacationsCard';
 import type { DbConfig } from '@/lib/types';
 
 interface WizardConfig {
@@ -558,7 +559,7 @@ export function SettingsPage() {
               Horario Laboral
             </CardTitle>
             <CardDescription>
-              Configura las horas diarias por día y las excepciones de horario (jornada intensiva, vacaciones, etc.).
+              Configura las horas diarias por día y las excepciones de horario (jornada intensiva, jornadas especiales, etc.).
             </CardDescription>
           </CardHeader>
           <CardContent className="space-y-6">
@@ -644,6 +645,8 @@ export function SettingsPage() {
             </div>
           </CardContent>
         </Card>
+
+        <VacationsCard />
 
         <Card className="mt-6">
           <CardHeader>

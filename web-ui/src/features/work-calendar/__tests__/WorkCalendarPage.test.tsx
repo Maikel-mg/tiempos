@@ -274,6 +274,57 @@ describe('WorkCalendarPage', () => {
     expect(cell('2025-09-08').getAttribute('aria-label')).toContain('8:15 h');
   });
 
+  describe('resaltar un tipo de día', () => {
+    beforeEach(() => {
+      scheduleConfig.set({ exceptions: [intensiva, asuncion] });
+    });
+
+    const leyenda = (name: RegExp) => screen.getByRole('button', { name });
+
+    it('la leyenda enciende los días de un tipo y apaga el resto', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      // Sin nada elegido, todas las casillas se ven igual.
+      expect(cell('2025-08-15')).not.toHaveClass('opacity-25');
+
+      await user.click(leyenda(/^Festivo$/));
+
+      expect(leyenda(/^Festivo$/)).toHaveAttribute('aria-pressed', 'true');
+      expect(cell('2025-08-15')).toHaveClass('ring-2');
+      expect(cell('2025-08-15')).not.toHaveClass('opacity-25');
+      // Un día laborable y uno de jornada intensiva se apagan.
+      expect(cell('2025-03-10')).toHaveClass('opacity-25');
+      expect(cell('2025-07-16')).toHaveClass('opacity-25');
+    });
+
+    it('volver a pulsar el mismo tipo quita el resaltado', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(leyenda(/^Jornada intensiva$/));
+      expect(cell('2025-07-16')).toHaveClass('ring-2');
+
+      await user.click(leyenda(/^Jornada intensiva$/));
+
+      expect(leyenda(/^Jornada intensiva$/)).toHaveAttribute('aria-pressed', 'false');
+      expect(cell('2025-07-16')).not.toHaveClass('ring-2');
+      expect(cell('2025-03-10')).not.toHaveClass('opacity-25');
+    });
+
+    it('cambiar de tipo resaltado cambia los días encendidos', async () => {
+      const user = userEvent.setup();
+      renderPage();
+
+      await user.click(leyenda(/^Festivo$/));
+      await user.click(leyenda(/^Jornada intensiva$/));
+
+      expect(leyenda(/^Festivo$/)).toHaveAttribute('aria-pressed', 'false');
+      expect(cell('2025-08-15')).toHaveClass('opacity-25');
+      expect(cell('2025-07-16')).toHaveClass('ring-2');
+    });
+  });
+
   describe('vacaciones', () => {
     const TAREA = { proceso: 4242, nombre: 'IPKWEB. Vacaciones' };
 
@@ -282,12 +333,12 @@ describe('WorkCalendarPage', () => {
       vacationConfig.set({ target: TAREA });
     });
 
-    /** La bolsa que viene puesta es la primera del año (los 17 de intensiva). */
+    /** La bolsa de por defecto es la primera del año: los 17 días obligatorios. */
     const marcarVacaciones = async (date: string) => {
       const user = userEvent.setup();
       await user.click(cell(date));
       const dialog = await screen.findByRole('dialog');
-      await user.click(within(dialog).getByRole('button', { name: /^marcar$/i }));
+      await user.click(within(dialog).getByRole('button', { name: /^vacaciones$/i }));
     };
 
     it('marca el día, lo deja a 0 h e imputa el tiempo a la tarea común', async () => {
@@ -316,9 +367,20 @@ describe('WorkCalendarPage', () => {
       expect(getDailyTarget('2025-08-20')).toBe(0);
       expect(cell('2025-08-20').getAttribute('aria-label')).toContain('vacaciones');
       expect(cell('2025-08-20').textContent).toBe('20 0');
+    });
 
-      // Y la bolsa lo descuenta: lo que se ve en el panel es lo que queda.
-      expect(screen.getByText(/1 de 17 · quedan 16/i)).toBeInTheDocument();
+    it('el mes y el año bajan sus horas al marcar un día de vacaciones', async () => {
+      renderPage();
+      // Agosto de 2025 tiene 21 laborables: el 15 es festivo.
+      expect(screen.getByTitle(/^Agosto 2025: 21 días laborables/)).toBeInTheDocument();
+      expect(screen.getByText(/^Año 2025:/)).toHaveTextContent(/261 días laborables/);
+
+      await marcarVacaciones('2025-08-20');
+
+      // Un laborable menos en agosto y 7 h menos en el año.
+      expect(screen.getByTitle(/^Agosto 2025: 20 días laborables/)).toBeInTheDocument();
+      expect(screen.getByText(/^Año 2025:/)).toHaveTextContent(/260 días laborables/);
+      expect(screen.getByText(/^Año 2025:/)).toHaveTextContent(/2031,25 h/);
     });
 
     it('quitar el día borra el Registro y devuelve el día a su jornada', async () => {
@@ -362,23 +424,17 @@ describe('WorkCalendarPage', () => {
       await user.click(cell('2025-08-20'));
       const dialog = await screen.findByRole('dialog');
 
-      expect(within(dialog).getByText(/configura arriba la tarea/i)).toBeInTheDocument();
-      expect(within(dialog).queryByRole('button', { name: /^marcar$/i })).not.toBeInTheDocument();
+      expect(within(dialog).getByText(/configura en configuración la tarea/i)).toBeInTheDocument();
+      expect(within(dialog).queryByRole('button', { name: /^vacaciones$/i })).not.toBeInTheDocument();
+      // El resto del menú sigue igual: festivo y jornada especial no dependen de la tarea.
+      expect(within(dialog).getByRole('button', { name: /marcar festivo/i })).toBeInTheDocument();
     });
 
-    it('las bolsas se ajustan por año y el contador sigue lo marcado', async () => {
+    it('las bolsas ya no se editan aquí: se configuran en Configuración', () => {
       renderPage();
 
-      const dias = screen.getByLabelText(/días de a elegir/i);
-      fireEvent.change(dias, { target: { value: '6' } });
-
-      expect(vacationConfig.get()?.years['2025'].bags).toContainEqual({
-        id: 'elegir',
-        nombre: 'A elegir',
-        dias: 6,
-        horasPorDia: 8.25,
-      });
-      expect(screen.getByText(/0 de 6 · quedan 6/i)).toBeInTheDocument();
+      expect(screen.queryByRole('spinbutton', { name: /días de/i })).not.toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /configuración/i })).toBeInTheDocument();
     });
   });
 });

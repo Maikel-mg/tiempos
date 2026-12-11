@@ -18,9 +18,16 @@ disposición a 8,25 h. Las cifras SHALL poder ajustarse por año sin afectar a l
 #### Scenario: Año sin configurar
 
 - GIVEN no hay nada guardado en `vacation.years`
-- WHEN se abre el año 2027 en el Calendario laboral
+- WHEN se abre el año 2027 en Configuración
 - THEN se muestran las tres bolsas de fábrica
 - AND los tres contadores están a 0 días consumidos
+
+#### Scenario: Dónde se tocan las cifras
+
+- GIVEN el usuario quiere cambiar los días de una bolsa
+- WHEN abre Configuración
+- THEN encuentra la tarjeta de Vacaciones con las bolsas y la tarea común
+- AND el Calendario laboral enlaza a Configuración en vez de editar las bolsas
 
 #### Scenario: Ajustar una bolsa
 
@@ -108,26 +115,87 @@ hereden el comportamiento sin cambios propios.
 
 ### Requirement: Marcar el día en la rejilla anual
 
-La pantalla del Calendario laboral SHALL permitir marcar un día como vacaciones eligiendo una
-de las bolsas del año visible. La marca SHALL escribirse con la fecha del día, sin rangos.
+El menú de un día del Calendario laboral SHALL ofrecer marcar vacaciones con la bolsa de por
+defecto, que es la primera del año (los días obligatorios), de un solo clic. Las demás bolsas
+SHALL estar en un desplegable junto a ese botón, MUST NOT ocupar un selector permanente en el
+menú.
 
-La casilla SHALL distinguirse de un festivo (color propio) y su etiqueta accesible SHALL
-anunciar la fecha, que es vacaciones, el nombre de la bolsa y 0 h. La rejilla MUST NOT
-reimplementar la resolución: pinta lo que devuelve `resolveDay`.
+La marca SHALL escribirse con la fecha del día, sin rangos. La casilla SHALL distinguirse de
+un festivo (color propio) y su etiqueta accesible SHALL anunciar la fecha, que es vacaciones,
+el nombre de la bolsa y 0 h. La rejilla MUST NOT reimplementar la resolución: pinta lo que
+devuelve `resolveDay`.
 
 #### Scenario: Marcar un día futuro
 
 - GIVEN estamos en enero de 2026 y el año visible es 2026
-- WHEN el usuario marca el 20 de agosto como vacaciones en la bolsa de jornada intensiva
-- THEN la casilla del 20 de agosto muestra el día y 0 h, con el color de vacaciones
+- WHEN el usuario abre el menú del 20 de agosto y pulsa «Vacaciones»
+- THEN el día se marca en la bolsa de por defecto, sin elegir nada más
+- AND la casilla muestra el día y 0 h, con el color de vacaciones
 - AND su etiqueta accesible contiene «vacaciones», el nombre de la bolsa y «0 h»
+
+#### Scenario: Marcar en otra bolsa
+
+- GIVEN el menú del día está abierto
+- WHEN el usuario despliega el botón de vacaciones y elige la bolsa de libre disposición
+- THEN el día se marca en esa bolsa, con sus horas
 
 #### Scenario: Cambiar de año
 
 - GIVEN hay días marcados en 2026
 - WHEN el usuario cambia el año visible a 2027
 - THEN la rejilla de 2027 no pinta ninguna marca de 2026
-- AND el panel de vacaciones muestra las bolsas de 2027
+
+### Requirement: Pie de cada mes y total del año
+
+La rejilla SHALL mostrar, bajo cada mes, los días laborables y las horas que suman, y SHALL
+mostrar el total del año junto a la rejilla. Un día sin jornada MUST NOT contar como día
+laborable ni sumar horas, así que los días de vacaciones y los festivos bajan el pie.
+
+Los totales SHALL calcularse con la misma resolución que pinta las casillas.
+
+#### Scenario: Pie de un mes
+
+- GIVEN agosto de 2026 tiene 21 días laborables que suman 172,5 h
+- WHEN se pinta la rejilla de 2026
+- THEN el pie de agosto dice «21 d» y «172,5 h»
+- AND el pie del año suma los días y horas de los doce meses
+
+#### Scenario: Marcar un día de vacaciones baja el pie
+
+- GIVEN el pie de agosto dice 21 días laborables
+- WHEN se marca el 20 de agosto como vacaciones
+- THEN el pie de agosto pasa a 20 días y resta las horas de la bolsa
+- AND el total del año resta ese día y esas horas
+
+### Requirement: La leyenda resalta un tipo de día
+
+La leyenda del Calendario laboral SHALL permitir pulsar un tipo de día para resaltar sus fechas
+y apagar el resto de la rejilla, y volver a pulsarlo SHALL quitar el resaltado. El botón SHALL
+anunciar su estado con `aria-pressed`.
+
+El color de una casilla y el de su cuadradito en la leyenda SHALL salir del mismo mapa por
+tipo de día, y cada tipo MUST NOT compartir color con otro.
+
+#### Scenario: Resaltar los festivos
+
+- GIVEN la rejilla del año con 17 festivos, la jornada intensiva y las vísperas
+- WHEN el usuario pulsa «Festivo» en la leyenda
+- THEN el botón queda pulsado
+- AND los días festivos se enmarcan con su color
+- AND el resto de casillas se apagan
+
+#### Scenario: Quitar el resaltado
+
+- GIVEN «Jornada intensiva» está pulsado
+- WHEN el usuario lo vuelve a pulsar
+- THEN el botón deja de estar pulsado
+- AND ninguna casilla queda apagada ni enmarcada
+
+#### Scenario: Cambiar de tipo
+
+- GIVEN «Festivo» está pulsado
+- WHEN el usuario pulsa «Vacaciones»
+- THEN los festivos se apagan y los días de vacaciones se enmarcan
 
 ### Requirement: El día marcado imputa el tiempo a la tarea común
 
@@ -196,20 +264,21 @@ configurarla.
 - GIVEN `vacation.target` está vacío
 - WHEN el usuario abre el menú de un día
 - THEN no hay botón para marcar vacaciones
-- AND se indica que hay que configurar la tarea donde se imputan
+- AND se indica que hay que configurar la tarea en Configuración
 
 #### Scenario: Configurar la tarea
 
-- GIVEN el usuario elige «IPKWEB. Vacaciones · Sistemas» en el panel
+- GIVEN el usuario elige «IPKWEB. Vacaciones · Sistemas» en la tarjeta de Configuración
 - WHEN se guarda la elección
 - THEN `vacation.target` contiene `{ proceso: 4242, nombre: "IPKWEB. Vacaciones" }`
 - AND el menú de cada día ya ofrece marcar vacaciones
 
 ### Requirement: Una sola fuente de verdad
 
-La pantalla del Calendario laboral SHALL leer y escribir en `scheduleConfig` y en
-`vacationConfig`, y MUST NOT guardar estado propio de excepciones ni de vacaciones. Todo lo
-que muestra MUST salir de la resolución por fecha, no de una copia del estado.
+Configuración SHALL escribir las bolsas y la tarea común en `vacationConfig`, y el Calendario
+laboral SHALL escribir ahí los días marcados y en `scheduleConfig` las excepciones. Ninguna
+pantalla MUST NOT guardar estado propio de excepciones ni de vacaciones; lo que muestra MUST
+salir de la resolución por fecha, no de una copia del estado.
 
 #### Scenario: Repintado tras marcar
 

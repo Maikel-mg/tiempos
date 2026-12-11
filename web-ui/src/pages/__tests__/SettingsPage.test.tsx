@@ -1,10 +1,10 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { toast } from 'sonner';
 import { BrowserRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SettingsPage } from '../SettingsPage';
-import { dbConfig, wizardConfig, proposalConfig, scheduleConfig } from '@/config/stores';
+import { dbConfig, wizardConfig, proposalConfig, scheduleConfig, vacationConfig } from '@/config/stores';
 
 // Mock sonner toast
 vi.mock('sonner', () => ({
@@ -478,5 +478,96 @@ describe('SettingsPage - Horario Laboral Section', () => {
     expect(
       getSection(/horario laboral/i).getByRole('link', { name: /calendario laboral/i })
     ).toHaveAttribute('href', '/calendario-laboral');
+  });
+});
+
+describe('SettingsPage - Vacaciones', () => {
+  beforeEach(() => {
+    dbConfig.reset();
+    wizardConfig.reset();
+    proposalConfig.reset();
+    scheduleConfig.reset();
+    vacationConfig.reset();
+    vi.clearAllMocks();
+    // El año visible es el actual; congelarlo deja el test independiente del calendario.
+    vi.setSystemTime(new Date('2026-02-10T10:00:00'));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it('muestra las bolsas del año con las cifras del calendario de la empresa', () => {
+    renderPage();
+    const section = getSection(/vacaciones/i);
+
+    expect(section.getByLabelText(/días de jornada intensiva/i)).toHaveValue(17);
+    expect(section.getByLabelText(/horas por día de jornada intensiva/i)).toHaveValue(7);
+    expect(section.getByLabelText(/días de a elegir/i)).toHaveValue(5);
+    expect(section.getByLabelText(/días de libre disposición/i)).toHaveValue(3);
+    expect(section.getByText(/0 de 17 · quedan 17/i)).toBeInTheDocument();
+  });
+
+  it('ajusta los días de una bolsa y lo guarda sin botón de guardar', () => {
+    renderPage();
+
+    fireEvent.change(getSection(/vacaciones/i).getByLabelText(/días de a elegir/i), {
+      target: { value: '6' },
+    });
+
+    expect(vacationConfig.get()?.years['2026'].bags).toContainEqual({
+      id: 'elegir',
+      nombre: 'A elegir',
+      dias: 6,
+      horasPorDia: 8.25,
+    });
+    expect(getSection(/vacaciones/i).getByText(/0 de 6 · quedan 6/i)).toBeInTheDocument();
+  });
+
+  it('cuenta los días ya marcados en el calendario', () => {
+    vacationConfig.set({
+      years: {
+        '2026': {
+          bags: [
+            { id: 'intensiva', nombre: 'Jornada intensiva (obligatorios)', dias: 17, horasPorDia: 7 },
+            { id: 'elegir', nombre: 'A elegir', dias: 5, horasPorDia: 8.25 },
+            { id: 'libre', nombre: 'Libre disposición', dias: 3, horasPorDia: 8.25 },
+          ],
+          days: {
+            '2026-07-06': { bagId: 'intensiva' },
+            '2026-07-07': { bagId: 'intensiva' },
+          },
+        },
+      },
+    });
+
+    renderPage();
+
+    expect(getSection(/vacaciones/i).getByText(/2 de 17 · quedan 15 · 14 h imputadas/i)).toBeInTheDocument();
+  });
+
+  it('cambia de año sin perder las cifras del anterior', () => {
+    renderPage();
+
+    fireEvent.change(getSection(/vacaciones/i).getByLabelText(/días de libre disposición/i), {
+      target: { value: '4' },
+    });
+    fireEvent.click(getSection(/vacaciones/i).getByRole('button', { name: /año siguiente/i }));
+
+    // El año nuevo entra con las cifras de fábrica y no pisa las del anterior.
+    expect(getSection(/vacaciones/i).getByText('2027')).toBeInTheDocument();
+    expect(getSection(/vacaciones/i).getByLabelText(/días de libre disposición/i)).toHaveValue(3);
+    expect(vacationConfig.get()?.years['2026'].bags).toContainEqual(
+      expect.objectContaining({ id: 'libre', dias: 4 }),
+    );
+  });
+
+  it('enlaza al Calendario laboral, que es donde se marcan los días', () => {
+    renderPage();
+
+    expect(getSection(/vacaciones/i).getByRole('link', { name: /calendario laboral/i })).toHaveAttribute(
+      'href',
+      '/calendario-laboral',
+    );
   });
 });

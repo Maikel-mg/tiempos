@@ -64,3 +64,30 @@ export function formatCellHours(hours: number): string {
 export function formatDayHours(hours: number): string {
   return `${formatCellHours(hours)} h`;
 }
+
+export interface GridTotals {
+  /** Días con jornada: los que suman horas. */
+  days: number;
+  /** Horas objetivo sumadas, con dos decimales como mucho. */
+  hours: number;
+}
+
+/**
+ * Días y horas de un tramo de la rejilla. Las horas las pone quien resuelve: la
+ * rejilla pasa el motor de jornada y los tests, una función de mentira.
+ */
+export function totalsOf(days: YearDay[], hoursOf: (date: string) => number): GridTotals {
+  let count = 0;
+  let hours = 0;
+  for (const day of days) {
+    const dayHours = hoursOf(day.date);
+    if (dayHours > 0) count += 1;
+    hours += dayHours;
+  }
+  return { days: count, hours: Math.round(hours * 100) / 100 };
+}
+
+/** Horas de un total, en decimal como las suma el Excel: `1.926,5 h`. */
+export function formatTotalHours(hours: number): string {
+  return `${hours.toLocaleString('es-ES', { maximumFractionDigits: 2 })} h`;
+}

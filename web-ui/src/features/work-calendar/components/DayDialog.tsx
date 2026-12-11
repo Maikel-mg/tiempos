@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { AlertCircle, CalendarDays, Trash2 } from 'lucide-react';
+import { AlertCircle, CalendarDays, ChevronDown, Palmtree, Trash2 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -10,15 +10,15 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import type { VacationBag } from '@/config/stores';
 import type { DaySchedule } from '@/features/time-tracker/lib/schedule';
 import { exceptionName, formatLongDate, TIPO_LABELS } from '../lib/day-labels';
@@ -29,7 +29,7 @@ interface DayDialogProps {
   schedule: DaySchedule;
   /** Bolsa del día si ya está marcado como vacaciones. */
   vacation: VacationBag | null;
-  /** Bolsas del año, para marcarlo. Vacío si no hay tarea donde imputarlo. */
+  /** Bolsas del año, la primera es la de por defecto. Vacío si no hay tarea. */
   bags: VacationBag[];
   onClose: () => void;
   onFestivo: (descripcion: string) => void;
@@ -40,9 +40,13 @@ interface DayDialogProps {
 }
 
 /**
- * Menú de una casilla: marca el día como vacaciones, festivo o jornada especial,
+ * Menú de una casilla: marca el día como festivo, jornada especial o vacaciones,
  * borra la excepción que lo cubre o salta a la Agenda. Un día suelto se escribe
  * siempre con `start === end`; los tramos entran por [+ Rango] o por el CSV.
+ *
+ * Las vacaciones tienen una bolsa por defecto (la de los días obligatorios), así
+ * que se marcan de un clic; las otras bolsas viven en el desplegable de al lado
+ * para no llenar el menú de un selector que casi nadie toca.
  */
 export function DayDialog({
   date,
@@ -58,17 +62,16 @@ export function DayDialog({
 }: DayDialogProps) {
   const [nombre, setNombre] = useState('');
   const [horas, setHoras] = useState('');
-  const [bolsa, setBolsa] = useState(bags[0]?.id ?? '');
 
   // Cada día abre el diálogo con sus campos en blanco y las horas de partida.
   useEffect(() => {
     setNombre('');
     setHoras(String(schedule.hours));
-    setBolsa(vacation?.id ?? bags[0]?.id ?? '');
-  }, [date, schedule.hours, vacation?.id, bags]);
+  }, [date, schedule.hours]);
 
   const dailyHours = Number(horas);
   const horasValidas = horas.trim() !== '' && Number.isFinite(dailyHours) && dailyHours >= 0 && dailyHours <= 24;
+  const porDefecto = bags[0] ?? null;
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -87,32 +90,6 @@ export function DayDialog({
         </DialogHeader>
 
         <div className="grid gap-3">
-          <div className="space-y-1">
-            <Label htmlFor="day-bolsa">Vacaciones</Label>
-            {bags.length === 0 ? (
-              <p className="text-xs text-muted-foreground">
-                Configura arriba la tarea donde se imputan las vacaciones para poder marcarlas.
-              </p>
-            ) : (
-              <div className="flex gap-2">
-                <Select value={bolsa} onValueChange={setBolsa}>
-                  <SelectTrigger id="day-bolsa" aria-label="Bolsa de vacaciones" className="flex-1">
-                    <SelectValue placeholder="Bolsa" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {bags.map((bag) => (
-                      <SelectItem key={bag.id} value={bag.id}>
-                        {bag.nombre} · {formatDayHours(bag.horasPorDia)}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <Button variant="outline" disabled={!bolsa} onClick={() => onVacation(bolsa)}>
-                  {vacation ? 'Cambiar' : 'Marcar'}
-                </Button>
-              </div>
-            )}
-          </div>
           <div className="space-y-1">
             <Label htmlFor="day-nombre">Nombre</Label>
             <Input
@@ -164,8 +141,44 @@ export function DayDialog({
           <Button variant="outline" disabled={!horasValidas} onClick={() => onEspecial(dailyHours, nombre)}>
             Jornada especial
           </Button>
+          {porDefecto && (
+            <div className="flex">
+              <Button
+                variant="outline"
+                className={bags.length > 1 ? 'rounded-r-none' : undefined}
+                title={`Vacaciones de «${porDefecto.nombre}»`}
+                onClick={() => onVacation(porDefecto.id)}
+              >
+                <Palmtree className="mr-1 h-4 w-4" />
+                Vacaciones
+              </Button>
+              {bags.length > 1 && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="outline" className="rounded-l-none border-l-0 px-2" aria-label="Vacaciones en otra bolsa">
+                      <ChevronDown className="h-4 w-4" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end">
+                    <DropdownMenuLabel>Vacaciones en otra bolsa</DropdownMenuLabel>
+                    {bags.map((bag) => (
+                      <DropdownMenuItem key={bag.id} onSelect={() => onVacation(bag.id)}>
+                        {bag.nombre} · {formatDayHours(bag.horasPorDia)}
+                      </DropdownMenuItem>
+                    ))}
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
+            </div>
+          )}
           <Button onClick={() => onFestivo(nombre)}>Marcar festivo</Button>
         </DialogFooter>
+
+        {!porDefecto && (
+          <p className="text-xs text-muted-foreground">
+            Configura en Configuración la tarea donde se imputan las vacaciones para poder marcarlas.
+          </p>
+        )}
       </DialogContent>
     </Dialog>
   );
