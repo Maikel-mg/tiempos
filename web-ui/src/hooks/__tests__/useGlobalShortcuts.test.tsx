@@ -1,6 +1,6 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { useGlobalShortcuts } from '../useGlobalShortcuts';
 import { useCommandPalette } from '@/components/CommandPaletteContext';
 import { toggleTimer } from '@/features/time-tracker/lib/timerActions';
@@ -56,6 +56,22 @@ describe('useGlobalShortcuts with table navigation', () => {
     renderWithRouter(<TestComponent />);
 
     expect(() => fireEvent.keyDown(window, { key: 'a', altKey: true })).not.toThrow();
+  });
+
+  it('Alt+C naviga a Calendario laboral', () => {
+    function LocationDisplay() {
+      return <div data-testid="location">{useLocation().pathname}</div>;
+    }
+    renderWithRouter(
+      <>
+        <TestComponent />
+        <LocationDisplay />
+      </>
+    );
+
+    fireEvent.keyDown(window, { key: 'c', altKey: true });
+
+    expect(screen.getByTestId('location').textContent).toBe('/calendario-laboral');
   });
 
   it('Alt+T navigates to time tracker', () => {

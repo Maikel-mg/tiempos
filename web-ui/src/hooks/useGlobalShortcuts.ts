@@ -16,6 +16,7 @@ const navigationShortcuts = [
   { key: 'd', url: '/dashboard' },
   { key: 't', url: '/time-tracker' },
   { key: 'p', url: '/projects' },
+  { key: 'c', url: '/calendario-laboral' },
   { key: 'm', url: '/my-tasks' },
   { key: ',', url: '/settings' },
 ];
