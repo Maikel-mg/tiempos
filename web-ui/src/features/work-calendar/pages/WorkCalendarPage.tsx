@@ -8,6 +8,8 @@ import type { StoredScheduleException, VacationBag } from '@/config/stores';
 import { getConfiguredStart, getScheduleSettings, resolveDay } from '@/features/time-tracker/lib/schedule';
 import { timeTrackingService } from '@/features/time-tracker/services/timeTrackingService';
 import type { ScheduleException } from '@/features/time-tracker/types';
+import { useShortcutsHelpShortcut } from '@/hooks/useShortcutsHelpShortcut';
+import { ShortcutsDialog, type ShortcutGroup } from '@/components/shared/ShortcutsDialog';
 import { DayDialog } from '../components/DayDialog';
 import { PasteCsvDialog } from '../components/PasteCsvDialog';
 import { RangeDialog } from '../components/RangeDialog';
@@ -39,6 +41,35 @@ const LEYENDA: DayKind[] = [
 /** Hora de entrada por defecto si la configurada no es usable. */
 const START_FALLBACK = 9 * 60;
 
+const SHORTCUT_GROUPS: ShortcutGroup[] = [
+  {
+    title: 'Días',
+    keys: [
+      ['← →', 'Día anterior / siguiente'],
+      ['↑ ↓', 'Semana anterior / siguiente'],
+      ['Enter', 'Abrir el menú del día'],
+      ['Esc', 'Cerrar el menú del día'],
+    ],
+  },
+  {
+    title: 'Marcar el día',
+    keys: [
+      ['V', 'Vacaciones (bolsa por defecto)'],
+      ['F', 'Festivo'],
+      ['S', 'Jornada especial'],
+      ['Supr', 'Quitar la marca del día'],
+    ],
+  },
+  {
+    title: 'General',
+    keys: [
+      ['?', 'Esta chuleta'],
+      ['Ctrl K', 'Paleta de acciones'],
+      ['Alt C', 'Ir a Calendario laboral'],
+    ],
+  },
+];
+
 /**
  * Calendario laboral: la rejilla de un año entero con las horas objetivo de cada
  * fecha y las excepciones que las fijan (ADR 0003), más los días de vacaciones
@@ -58,6 +89,9 @@ export function WorkCalendarPage() {
   const [highlight, setHighlight] = useState<DayKind | null>(null);
   const [rangeOpen, setRangeOpen] = useState(false);
   const [csvOpen, setCsvOpen] = useState(false);
+  const [shortcutsOpen, setShortcutsOpen] = useState(false);
+
+  useShortcutsHelpShortcut(() => setShortcutsOpen(true));
 
   const vacationYear = useMemo(
     () => vacationYearOf(vacationYears, year),
@@ -306,6 +340,13 @@ export function WorkCalendarPage() {
       )}
 
       {csvOpen && <PasteCsvDialog onClose={() => setCsvOpen(false)} onImport={importarCsv} />}
+
+      <ShortcutsDialog
+        open={shortcutsOpen}
+        onOpenChange={setShortcutsOpen}
+        title="Atajos del Calendario laboral"
+        groups={SHORTCUT_GROUPS}
+      />
     </div>
   );
 }

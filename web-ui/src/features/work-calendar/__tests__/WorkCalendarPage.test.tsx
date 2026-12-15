@@ -487,6 +487,14 @@ describe('WorkCalendarPage', () => {
       expect(scheduleConfig.get()?.exceptions).toEqual([]);
     });
 
+    it('? abre la chuleta de atajos', () => {
+      renderPage();
+
+      fireEvent.keyDown(window, { key: '?' });
+
+      expect(screen.getByRole('dialog', { name: /atajos del calendario laboral/i })).toBeInTheDocument();
+    });
+
     it('dentro del diálogo V marca las vacaciones de la bolsa por defecto', async () => {
       renderPage();
 
