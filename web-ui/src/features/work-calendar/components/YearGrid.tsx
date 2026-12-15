@@ -11,7 +11,6 @@ import {
   totalsOf,
   monthRowOffset,
   WEEKDAY_LABELS,
-  WEEK_ROWS,
   yearMonths,
   type YearDay,
 } from '../lib/year-grid';
@@ -122,6 +121,8 @@ function DayCell({ day, schedule, vacation, highlight, onPickDay, onDayShortcut 
 export function YearGrid({ year, settings, vacations = {}, highlight = null, onPickDay, onDayShortcut }: YearGridProps) {
   const months = useMemo(() => yearMonths(year), [year]);
   const offsets = useMemo(() => months.map(monthRowOffset), [months]);
+  // Se corta en la última fila que tiene algún día: nada de semanas vacías al final.
+  const rows = Math.max(...months.map((month, index) => offsets[index] + month.days.length));
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Al entrar (o cambiar de año) el foco cae en hoy, o en el 1 de enero si no está visible.
@@ -157,7 +158,7 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
             </div>
           ))}
         </div>
-        {Array.from({ length: WEEK_ROWS }, (_, row) => {
+        {Array.from({ length: rows }, (_, row) => {
           const weekday = row % WEEKDAY_LABELS.length;
           const weekend = weekday >= 5;
           return (
