@@ -102,14 +102,18 @@ export function WorkCalendarPage() {
     toast.success('Calendario actualizado', { description: mensaje });
   };
 
-  const borrarExcepcionDelDia = () => {
-    const exception = selectedSchedule?.exception;
+  const borrarExcepcion = (date: string) => {
+    const exception = resolveDay(date, settings).exception;
     if (!exception) return;
     save(removeExceptionRange(settings.exceptions, exception.start, exception.end));
     setSelected(null);
     toast.success('Excepción borrada', {
       description: `La casilla vuelve a las horas de su horario semanal.`,
     });
+  };
+
+  const borrarExcepcionDelDia = () => {
+    if (selected) borrarExcepcion(selected);
   };
 
   /**
@@ -169,6 +173,22 @@ export function WorkCalendarPage() {
     toast.success('Vacaciones quitadas', {
       description: 'El día vuelve a las horas de su horario semanal y el Registro se ha borrado.',
     });
+  };
+
+  /** Atajos sobre una casilla enfocada: V vacaciones, F festivo, S jornada especial, Supr quitar. */
+  const atajoEnDia = (date: string, key: string) => {
+    if (key === 'v') {
+      const bolsa = bags[0];
+      if (bolsa) void marcarVacaciones(date, bolsa.id);
+    } else if (key === 'f') {
+      guardarDia(festivoException(date, ''), 'El día queda como festivo, sin horas.');
+    } else if (key === 's') {
+      const horas = resolveDay(date, settings).hours;
+      guardarDia(especialException(date, horas, ''), 'El día queda como jornada especial.');
+    } else if (key === 'delete' || key === 'backspace') {
+      if (vacationMarks[date]) void quitarVacaciones(date);
+      else borrarExcepcion(date);
+    }
   };
 
   const importarCsv = (exceptions: ScheduleException[]) => {
@@ -243,6 +263,7 @@ export function WorkCalendarPage() {
         vacations={vacationMarks}
         highlight={highlight}
         onPickDay={setSelected}
+        onDayShortcut={atajoEnDia}
       />
 
       {selected && selectedSchedule && (

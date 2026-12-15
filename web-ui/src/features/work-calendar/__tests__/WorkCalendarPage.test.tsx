@@ -437,4 +437,66 @@ describe('WorkCalendarPage', () => {
       expect(screen.getByRole('link', { name: /configuración/i })).toBeInTheDocument();
     });
   });
+
+  describe('atajos de teclado', () => {
+    const TAREA = { proceso: 4242, nombre: 'IPKWEB. Vacaciones' };
+
+    beforeEach(() => {
+      scheduleConfig.set({ exceptions: [intensiva] });
+      vacationConfig.set({ target: TAREA });
+    });
+
+    it('al entrar el foco cae en la casilla de hoy', () => {
+      renderPage();
+
+      expect(document.activeElement).toBe(cell('2025-06-11'));
+    });
+
+    it('V marca el día enfocado como vacaciones', async () => {
+      renderPage();
+
+      cell('2025-08-20').focus();
+      fireEvent.keyDown(document.activeElement!, { key: 'v' });
+
+      await vi.waitFor(() =>
+        expect(vacationConfig.get()?.years['2025'].days['2025-08-20']).toBeDefined(),
+      );
+    });
+
+    it('F marca el día enfocado como festivo', () => {
+      renderPage();
+
+      cell('2025-08-20').focus();
+      fireEvent.keyDown(document.activeElement!, { key: 'f' });
+
+      expect(scheduleConfig.get()?.exceptions).toContainEqual({
+        start: '2025-08-20',
+        end: '2025-08-20',
+        dailyHours: 0,
+        tipo: 'festivo',
+        descripcion: undefined,
+      });
+    });
+
+    it('Supr borra la excepción del día enfocado', () => {
+      renderPage();
+
+      cell('2025-07-16').focus();
+      fireEvent.keyDown(document.activeElement!, { key: 'Delete' });
+
+      expect(scheduleConfig.get()?.exceptions).toEqual([]);
+    });
+
+    it('dentro del diálogo V marca las vacaciones de la bolsa por defecto', async () => {
+      renderPage();
+
+      fireEvent.click(cell('2025-08-20'));
+      const dialog = await screen.findByRole('dialog');
+      fireEvent.keyDown(dialog, { key: 'v' });
+
+      await vi.waitFor(() =>
+        expect(vacationConfig.get()?.years['2025'].days['2025-08-20']).toBeDefined(),
+      );
+    });
+  });
 });

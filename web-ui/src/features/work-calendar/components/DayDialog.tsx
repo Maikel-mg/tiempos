@@ -21,6 +21,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import type { VacationBag } from '@/config/stores';
 import type { DaySchedule } from '@/features/time-tracker/lib/schedule';
+import { isEditableElement } from '@/lib/keyboard-utils';
 import { exceptionName, formatLongDate, TIPO_LABELS } from '../lib/day-labels';
 import { formatDayHours } from '../lib/year-grid';
 
@@ -73,9 +74,42 @@ export function DayDialog({
   const horasValidas = horas.trim() !== '' && Number.isFinite(dailyHours) && dailyHours >= 0 && dailyHours <= 24;
   const porDefecto = bags[0] ?? null;
 
+  // Mismos atajos que en la rejilla: V vacaciones, F festivo, S jornada especial, Supr quitar.
+  const handleKeyDown = (event: React.KeyboardEvent) => {
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    if (isEditableElement(event.target as Element)) return;
+    const key = event.key.toLowerCase();
+    if (key === 'v' && porDefecto) {
+      event.preventDefault();
+      onVacation(porDefecto.id);
+    } else if (key === 'f') {
+      event.preventDefault();
+      onFestivo(nombre);
+    } else if (key === 's' && horasValidas) {
+      event.preventDefault();
+      onEspecial(dailyHours, nombre);
+    } else if (key === 'delete' || key === 'backspace') {
+      if (vacation) {
+        event.preventDefault();
+        onVacationRemove();
+      } else if (schedule.exception) {
+        event.preventDefault();
+        onRemove();
+      }
+    }
+  };
+
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
-      <DialogContent>
+      <DialogContent
+        onKeyDown={handleKeyDown}
+        // El foco arranca en el contenedor para que los atajos funcionen sin tabular;
+        // el primer Tab entra en el campo de nombre.
+        onOpenAutoFocus={(event) => {
+          event.preventDefault();
+          (event.currentTarget as HTMLElement).focus();
+        }}
+      >
         <DialogHeader>
           <DialogTitle>{formatLongDate(date)}</DialogTitle>
           <DialogDescription>

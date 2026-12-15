@@ -1,7 +1,8 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { cn } from '@/lib/utils';
 import type { VacationBag } from '@/config/stores';
 import { resolveDay, type DaySchedule, type ScheduleSettings } from '@/features/time-tracker/lib/schedule';
+import { toLocalDateString } from '@/features/time-tracker/lib/localDate';
 import { describeDay, kindOfDay, type DayKind } from '../lib/day-labels';
 import {
   formatCellHours,
@@ -51,6 +52,8 @@ interface YearGridProps {
   /** Clase de día resaltada; el resto se apaga. */
   highlight?: DayKind | null;
   onPickDay: (date: string) => void;
+  /** Atajos sobre la casilla enfocada (V, F, S, Supr); el teclado lo resuelve la página. */
+  onDayShortcut?: (date: string, key: string) => void;
 }
 
 interface DayCellProps {
@@ -59,9 +62,10 @@ interface DayCellProps {
   vacation?: VacationBag | null;
   highlight?: DayKind | null;
   onPickDay: (date: string) => void;
+  onDayShortcut?: (date: string, key: string) => void;
 }
 
-function DayCell({ day, schedule, vacation, highlight, onPickDay }: DayCellProps) {
+function DayCell({ day, schedule, vacation, highlight, onPickDay, onDayShortcut }: DayCellProps) {
   const kind = kindOfDay(schedule, vacation);
   const style = KIND_STYLE[kind];
   const apagado = highlight != null && highlight !== kind;
@@ -69,10 +73,18 @@ function DayCell({ day, schedule, vacation, highlight, onPickDay }: DayCellProps
 
   const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     const delta = ARROW_DAYS[event.key];
-    if (!delta) return;
-    event.preventDefault();
-    const target = document.querySelector<HTMLElement>(`[data-date="${shiftDate(day.date, delta)}"]`);
-    target?.focus();
+    if (delta) {
+      event.preventDefault();
+      const target = document.querySelector<HTMLElement>(`[data-date="${shiftDate(day.date, delta)}"]`);
+      target?.focus();
+      return;
+    }
+    if (event.metaKey || event.ctrlKey || event.altKey) return;
+    const key = event.key.toLowerCase();
+    if (key === 'v' || key === 'f' || key === 's' || key === 'delete' || key === 'backspace') {
+      event.preventDefault();
+      onDayShortcut?.(day.date, key);
+    }
   };
 
   return (
@@ -104,8 +116,16 @@ function DayCell({ day, schedule, vacation, highlight, onPickDay }: DayCellProps
  * para las casillas y para los totales, así que el pie no puede decir una cosa
  * distinta que las casillas.
  */
-export function YearGrid({ year, settings, vacations = {}, highlight = null, onPickDay }: YearGridProps) {
+export function YearGrid({ year, settings, vacations = {}, highlight = null, onPickDay, onDayShortcut }: YearGridProps) {
   const months = useMemo(() => yearMonths(year), [year]);
+  const gridRef = useRef<HTMLDivElement>(null);
+
+  // Al entrar (o cambiar de año) el foco cae en hoy, o en el 1 de enero si no está visible.
+  useEffect(() => {
+    const today = toLocalDateString(new Date());
+    const date = today.startsWith(`${year}-`) ? today : `${year}-01-01`;
+    gridRef.current?.querySelector<HTMLElement>(`[data-date="${date}"]`)?.focus();
+  }, [year]);
 
   const schedules = useMemo(() => {
     const map = new Map<string, DaySchedule>();
@@ -123,7 +143,7 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
   );
 
   return (
-    <div className="overflow-x-auto">
+    <div className="overflow-x-auto" ref={gridRef}>
       <div
         role="group"
         aria-label={`Días de ${year}`}
@@ -146,6 +166,7 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
                 vacation={vacations[day.date]}
                 highlight={highlight}
                 onPickDay={onPickDay}
+                onDayShortcut={onDayShortcut}
               />
             ) : (
               <div key={`${month.month}-${row}`} aria-hidden="true" />
