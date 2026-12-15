@@ -217,10 +217,9 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
             <div
               key={`total-${month.month}`}
               title={`${month.label} ${year}: ${totals[index].days} días laborables, ${formatTotalHours(totals[index].hours)}`}
-              className="flex flex-col items-center gap-0.5 border-t border-border/60 pt-1 text-[10px] leading-none tabular-nums text-muted-foreground"
+              className="flex items-center justify-center whitespace-nowrap border-t border-border/60 pt-1 text-[9px] leading-none tabular-nums text-muted-foreground"
             >
-              <span>{totals[index].days} d</span>
-              <span>{formatTotalHours(totals[index].hours)}</span>
+              {totals[index].days} d · {formatTotalHours(totals[index].hours)}
             </div>
           ))}
         </div>
@@ -230,10 +229,9 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
             <div
               key={`vacation-total-${month.month}`}
               title={`${month.label} ${year}: ${vacationTotals[index].days} ${vacationTotals[index].days === 1 ? 'día' : 'días'} de vacaciones, ${formatTotalHours(vacationTotals[index].hours)}`}
-              className="flex flex-col items-center gap-0.5 text-[10px] leading-none tabular-nums text-emerald-700 dark:text-emerald-300"
+              className="flex items-center justify-center whitespace-nowrap text-[9px] leading-none tabular-nums text-emerald-700 dark:text-emerald-300"
             >
-              <span>{vacationTotals[index].days} d</span>
-              <span>{formatTotalHours(vacationTotals[index].hours)}</span>
+              {vacationTotals[index].days} d · {formatTotalHours(vacationTotals[index].hours)}
             </div>
           ))}
         </div>
