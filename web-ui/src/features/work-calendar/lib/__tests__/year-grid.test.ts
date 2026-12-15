@@ -6,6 +6,9 @@ import {
   isDateKey,
   shiftDate,
   totalsOf,
+  weekdayIndex,
+  monthRowOffset,
+  WEEK_ROWS,
   yearMonths,
 } from '../year-grid';
 
@@ -36,6 +39,22 @@ describe('shiftDate', () => {
     expect(shiftDate('2025-12-31', 1)).toBe('2026-01-01');
     expect(shiftDate('2025-01-01', -1)).toBe('2024-12-31');
     expect(shiftDate('2024-02-28', 1)).toBe('2024-02-29');
+  });
+});
+
+describe('weekdayIndex', () => {
+  it('cuenta la semana de lunes (0) a domingo (6)', () => {
+    expect(weekdayIndex('2025-01-06')).toBe(0); // lunes
+    expect(weekdayIndex('2025-01-01')).toBe(2); // miércoles
+    expect(weekdayIndex('2025-01-05')).toBe(6); // domingo
+  });
+
+  it('cada mes empieza en su letra y cabe en las 42 filas', () => {
+    const months = yearMonths(2025);
+    expect(monthRowOffset(months[0])).toBe(2);
+    expect(monthRowOffset(months[1])).toBe(5);
+    // El mes más largo (31 días) con el offset mayor (6) cabe justo.
+    expect(6 + 31).toBeLessThanOrEqual(WEEK_ROWS);
   });
 });
 

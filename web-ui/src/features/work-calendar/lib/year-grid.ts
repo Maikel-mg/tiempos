@@ -11,6 +11,23 @@ const MONTH_LABELS = [
   'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre',
 ];
 
+/** Letras de la semana de lunes a domingo. */
+export const WEEKDAY_LABELS = ['L', 'M', 'X', 'J', 'V', 'S', 'D'];
+
+/** Filas de la rejilla: 6 semanas × 7 días, para que los fines de semana caigan siempre en las mismas filas. */
+export const WEEK_ROWS = WEEKDAY_LABELS.length * 6;
+
+/** Un día empieza en su fila según la letra de la semana: 0 = lunes … 6 = domingo. */
+export function weekdayIndex(date: string): number {
+  const [year, month, day] = date.split('-').map(Number);
+  return (new Date(year, month - 1, day).getDay() + 6) % 7;
+}
+
+/** Fila de la rejilla donde va cada día del mes: día 1 en su letra, el resto seguido. */
+export function monthRowOffset(month: YearMonth): number {
+  return weekdayIndex(month.days[0].date);
+}
+
 export interface YearDay {
   /** YYYY-MM-DD */
   date: string;

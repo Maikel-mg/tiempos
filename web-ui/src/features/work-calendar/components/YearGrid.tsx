@@ -9,12 +9,15 @@ import {
   formatTotalHours,
   shiftDate,
   totalsOf,
+  monthRowOffset,
+  WEEKDAY_LABELS,
+  WEEK_ROWS,
   yearMonths,
   type YearDay,
 } from '../lib/year-grid';
 
-/** Días del mes más largo: la rejilla siempre tiene 31 filas. */
-const ROWS = 31;
+/** Columnas de todas las filas: la letra de la semana y los doce meses. */
+const GRID_COLS = 'grid grid-cols-[1.25rem_repeat(12,minmax(0,1fr))] gap-0.5';
 
 /**
  * Color de cada clase de día, con el contraste suficiente para leerse de un
@@ -23,7 +26,7 @@ const ROWS = 31;
  */
 export const KIND_STYLE: Record<DayKind, { cell: string; ring: string }> = {
   laborable: { cell: 'hover:bg-accent', ring: 'ring-foreground/40' },
-  'no-laborable': { cell: 'bg-muted text-muted-foreground/70', ring: 'ring-muted-foreground/40' },
+  'no-laborable': { cell: 'bg-muted/40 text-muted-foreground/70', ring: 'ring-muted-foreground/40' },
   festivo: { cell: 'bg-destructive/25 text-destructive font-medium', ring: 'ring-destructive' },
   intensiva: {
     cell: 'bg-amber-500/30 text-amber-900 font-medium dark:text-amber-100',
@@ -118,6 +121,7 @@ function DayCell({ day, schedule, vacation, highlight, onPickDay, onDayShortcut 
  */
 export function YearGrid({ year, settings, vacations = {}, highlight = null, onPickDay, onDayShortcut }: YearGridProps) {
   const months = useMemo(() => yearMonths(year), [year]);
+  const offsets = useMemo(() => months.map(monthRowOffset), [months]);
   const gridRef = useRef<HTMLDivElement>(null);
 
   // Al entrar (o cambiar de año) el foco cae en hoy, o en el 1 de enero si no está visible.
@@ -143,46 +147,63 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
   );
 
   return (
-    <div className="overflow-x-auto" ref={gridRef}>
-      <div
-        role="group"
-        aria-label={`Días de ${year}`}
-        className="grid min-w-[44rem] grid-cols-12 gap-0.5"
-      >
-        {months.map((month) => (
-          <div key={month.month} className="pb-1 text-center text-[11px] font-medium text-muted-foreground">
-            {month.label}
-          </div>
-        ))}
-        {Array.from({ length: ROWS }, (_, row) =>
-          months.map((month) => {
-            const day = month.days[row];
-            const schedule = day ? schedules.get(day.date) : null;
-            return day && schedule ? (
-              <DayCell
-                key={day.date}
-                day={day}
-                schedule={schedule}
-                vacation={vacations[day.date]}
-                highlight={highlight}
-                onPickDay={onPickDay}
-                onDayShortcut={onDayShortcut}
-              />
-            ) : (
-              <div key={`${month.month}-${row}`} aria-hidden="true" />
-            );
-          }),
-        )}
-        {months.map((month, index) => (
-          <div
-            key={`total-${month.month}`}
-            title={`${month.label} ${year}: ${totals[index].days} días laborables, ${formatTotalHours(totals[index].hours)}`}
-            className="flex flex-col items-center gap-0.5 border-t border-border/60 pt-1 text-[10px] leading-none tabular-nums text-muted-foreground"
-          >
-            <span>{totals[index].days} d</span>
-            <span>{formatTotalHours(totals[index].hours)}</span>
-          </div>
-        ))}
+    <div className="overflow-x-auto">
+      <div ref={gridRef} role="group" aria-label={`Días de ${year}`} className="min-w-[44rem] space-y-0.5">
+        <div className={GRID_COLS}>
+          <div />
+          {months.map((month) => (
+            <div key={month.month} className="pb-1 text-center text-[11px] font-medium text-muted-foreground">
+              {month.label}
+            </div>
+          ))}
+        </div>
+        {Array.from({ length: WEEK_ROWS }, (_, row) => {
+          const weekday = row % WEEKDAY_LABELS.length;
+          const weekend = weekday >= 5;
+          return (
+            <div key={row} className={cn(GRID_COLS, weekend && 'rounded-sm bg-sky-500/10')}>
+              <div
+                className={cn(
+                  'flex items-center justify-center text-[10px] font-medium leading-none',
+                  weekend ? 'text-sky-700 dark:text-sky-300' : 'text-muted-foreground',
+                )}
+                aria-hidden="true"
+              >
+                {WEEKDAY_LABELS[weekday]}
+              </div>
+              {months.map((month) => {
+                const day = month.days[row - offsets[month.month]];
+                const schedule = day ? schedules.get(day.date) : null;
+                return day && schedule ? (
+                  <DayCell
+                    key={day.date}
+                    day={day}
+                    schedule={schedule}
+                    vacation={vacations[day.date]}
+                    highlight={highlight}
+                    onPickDay={onPickDay}
+                    onDayShortcut={onDayShortcut}
+                  />
+                ) : (
+                  <div key={`${month.month}-${row}`} aria-hidden="true" />
+                );
+              })}
+            </div>
+          );
+        })}
+        <div className={GRID_COLS}>
+          <div />
+          {months.map((month, index) => (
+            <div
+              key={`total-${month.month}`}
+              title={`${month.label} ${year}: ${totals[index].days} días laborables, ${formatTotalHours(totals[index].hours)}`}
+              className="flex flex-col items-center gap-0.5 border-t border-border/60 pt-1 text-[10px] leading-none tabular-nums text-muted-foreground"
+            >
+              <span>{totals[index].days} d</span>
+              <span>{formatTotalHours(totals[index].hours)}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <p className="mt-2 text-right text-xs text-muted-foreground tabular-nums">
