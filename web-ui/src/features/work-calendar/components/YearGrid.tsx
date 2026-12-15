@@ -140,11 +140,30 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
     return map;
   }, [months, settings]);
 
-  const hoursOf = (date: string) => schedules.get(date)?.hours ?? 0;
-  const totals = months.map((month) => totalsOf(month.days, hoursOf));
+  // Totales del calendario sin vacaciones: el pie dice lo que fija el calendario
+  // y la fila de vacaciones aparte lo que se descuenta.
+  const calendarSettings = useMemo(() => ({ ...settings, vacationDays: [] }), [settings]);
+  const calendarSchedules = useMemo(() => {
+    const map = new Map<string, number>();
+    for (const month of months) {
+      for (const day of month.days) map.set(day.date, resolveDay(day.date, calendarSettings).hours);
+    }
+    return map;
+  }, [months, calendarSettings]);
+  const calendarHoursOf = (date: string) => calendarSchedules.get(date) ?? 0;
+  const totals = months.map((month) => totalsOf(month.days, calendarHoursOf));
   const yearTotals = totalsOf(
     months.flatMap((month) => month.days),
-    hoursOf,
+    calendarHoursOf,
+  );
+  const vacationTotals = months.map((month) => {
+    const marked = month.days.filter((day) => vacations[day.date]);
+    const hours = marked.reduce((sum, day) => sum + calendarHoursOf(day.date), 0);
+    return { days: marked.length, hours: Math.round(hours * 100) / 100 };
+  });
+  const yearVacations = vacationTotals.reduce(
+    (acc, item) => ({ days: acc.days + item.days, hours: Math.round((acc.hours + item.hours) * 100) / 100 }),
+    { days: 0, hours: 0 },
   );
 
   return (
@@ -205,10 +224,24 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
             </div>
           ))}
         </div>
+        <div className={GRID_COLS}>
+          <div className="text-[9px] leading-none text-emerald-700 dark:text-emerald-300">Vac</div>
+          {months.map((month, index) => (
+            <div
+              key={`vacation-total-${month.month}`}
+              title={`${month.label} ${year}: ${vacationTotals[index].days} ${vacationTotals[index].days === 1 ? 'día' : 'días'} de vacaciones, ${formatTotalHours(vacationTotals[index].hours)}`}
+              className="flex flex-col items-center gap-0.5 text-[10px] leading-none tabular-nums text-emerald-700 dark:text-emerald-300"
+            >
+              <span>{vacationTotals[index].days} d</span>
+              <span>{formatTotalHours(vacationTotals[index].hours)}</span>
+            </div>
+          ))}
+        </div>
       </div>
 
       <p className="mt-2 text-right text-xs text-muted-foreground tabular-nums">
-        Año {year}: {yearTotals.days} días laborables · {formatTotalHours(yearTotals.hours)}
+        Año {year}: {yearTotals.days} días laborables · {formatTotalHours(yearTotals.hours)} · Vacaciones:{' '}
+        {yearVacations.days} d · {formatTotalHours(yearVacations.hours)}
       </p>
     </div>
   );

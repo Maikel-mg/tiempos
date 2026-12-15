@@ -369,7 +369,7 @@ describe('WorkCalendarPage', () => {
       expect(cell('2025-08-20').textContent).toBe('20 0');
     });
 
-    it('el mes y el año bajan sus horas al marcar un día de vacaciones', async () => {
+    it('los totales del calendario no cambian y las vacaciones van en su propia fila', async () => {
       renderPage();
       // Agosto de 2025 tiene 21 laborables: el 15 es festivo.
       expect(screen.getByTitle(/^Agosto 2025: 21 días laborables/)).toBeInTheDocument();
@@ -377,10 +377,12 @@ describe('WorkCalendarPage', () => {
 
       await marcarVacaciones('2025-08-20');
 
-      // Un laborable menos en agosto y 7 h menos en el año.
-      expect(screen.getByTitle(/^Agosto 2025: 20 días laborables/)).toBeInTheDocument();
-      expect(screen.getByText(/^Año 2025:/)).toHaveTextContent(/260 días laborables/);
-      expect(screen.getByText(/^Año 2025:/)).toHaveTextContent(/2031,25 h/);
+      // El calendario sigue igual; las vacaciones se descuentan en la fila de abajo.
+      expect(screen.getByTitle(/^Agosto 2025: 21 días laborables/)).toBeInTheDocument();
+      expect(screen.getByText(/^Año 2025:/)).toHaveTextContent(/261 días laborables/);
+      expect(screen.getByTitle(/^Agosto 2025: 1 día de vacaciones/)).toHaveTextContent(/1 d/);
+      expect(screen.getByTitle(/^Agosto 2025: 1 día de vacaciones/)).toHaveTextContent(/7 h/);
+      expect(screen.getByText(/^Año 2025:/)).toHaveTextContent(/Vacaciones: 1 d · 7 h/);
     });
 
     it('quitar el día borra el Registro y devuelve el día a su jornada', async () => {
