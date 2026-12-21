@@ -546,6 +546,52 @@ describe('SettingsPage - Vacaciones', () => {
     expect(getSection(/vacaciones/i).getByText(/2 de 17 · quedan 15 · 14 h imputadas/i)).toBeInTheDocument();
   });
 
+  it('despliega los días marcados de cada bolsa al pulsar', () => {
+    vacationConfig.set({
+      years: {
+        '2026': {
+          bags: [
+            { id: 'intensiva', nombre: 'Jornada intensiva (obligatorios)', dias: 17, horasPorDia: 7 },
+            { id: 'elegir', nombre: 'A elegir', dias: 5, horasPorDia: 8.25 },
+            { id: 'libre', nombre: 'Libre disposición', dias: 3, horasPorDia: 8.25 },
+          ],
+          days: {
+            '2026-07-07': { bagId: 'intensiva' },
+            '2026-07-06': { bagId: 'intensiva' },
+            '2026-08-03': { bagId: 'libre' },
+          },
+        },
+      },
+    });
+
+    renderPage();
+    const section = getSection(/vacaciones/i);
+
+    // Solo las bolsas con días marcados ofrecen desplegar la lista.
+    expect(section.getAllByRole('button', { name: /ver días/i })).toHaveLength(2);
+    expect(section.getByText(/sin días marcados/i)).toBeInTheDocument();
+    expect(section.queryByTitle('6 de julio de 2026')).toBeNull();
+
+    const toggle = section.getByRole('button', { name: /ver días \(2\)/i });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    expect(toggle).toHaveTextContent(/ocultar días/i);
+
+    // Dos días seguidos se muestran como un solo tramo enlazado al primero.
+    const tramos = Array.from(
+      document.querySelectorAll<HTMLElement>('[data-vacation-from]'),
+    ).map((el) => `${el.dataset.vacationFrom}..${el.dataset.vacationTo}`);
+    expect(tramos).toEqual(['2026-07-06..2026-07-07']);
+    expect(section.getByRole('link', { name: /6–7 jul/i })).toHaveAttribute(
+      'href',
+      '/?date=2026-07-06',
+    );
+
+    fireEvent.click(toggle);
+    expect(document.querySelectorAll('[data-vacation-from]')).toHaveLength(0);
+  });
+
   it('cambia de año sin perder las cifras del anterior', () => {
     renderPage();
 

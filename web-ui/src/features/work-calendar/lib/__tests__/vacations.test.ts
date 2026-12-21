@@ -2,6 +2,7 @@ import { describe, it, expect } from 'vitest';
 import { scheduleConfig, vacationConfig } from '@/config/stores';
 import { getDailyTarget, getScheduleSettings, resolveDay } from '@/features/time-tracker/lib/schedule';
 import {
+  bagDates,
   bagOfDate,
   bagUsage,
   DEFAULT_BAGS,
@@ -10,6 +11,7 @@ import {
   setBag,
   unmarkVacation,
   vacationEntryTimes,
+  vacationRanges,
   vacationYearOf,
 } from '../vacations';
 
@@ -36,6 +38,27 @@ describe('bolsas de vacaciones', () => {
       horas: 21,
     });
     expect(usage.find((item) => item.bag.id === 'elegir')?.quedan).toBe(5);
+  });
+
+  it('lista las fechas de cada bolsa en orden cronológico', () => {
+    const year = [
+      ['2026-07-08', 'intensiva'],
+      ['2026-08-03', 'libre'],
+      ['2026-07-06', 'intensiva'],
+    ].reduce((acc, [date, bagId]) => markVacation(acc, date, bagId), emptyVacationYear());
+
+    expect(bagDates(year, 'intensiva')).toEqual(['2026-07-06', '2026-07-08']);
+    expect(bagDates(year, 'libre')).toEqual(['2026-08-03']);
+    expect(bagDates(year, 'elegir')).toEqual([]);
+  });
+
+  it('agrupa fechas consecutivas en tramos sin unir las que tienen hueco', () => {
+    expect(
+      vacationRanges(['2026-07-08', '2026-07-06', '2026-07-07', '2026-07-10']),
+    ).toEqual([
+      { start: '2026-07-06', end: '2026-07-08' },
+      { start: '2026-07-10', end: '2026-07-10' },
+    ]);
   });
 
   it('los días de más no dejan la bolsa en negativo', () => {

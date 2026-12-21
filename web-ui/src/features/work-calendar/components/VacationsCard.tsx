@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { ChevronLeft, ChevronRight, Palmtree } from 'lucide-react';
+import { ChevronDown, ChevronLeft, ChevronRight, Palmtree } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -15,8 +15,9 @@ import {
 import { vacationConfig } from '@/config/stores';
 import type { VacationBag, VacationTarget, VacationYear } from '@/config/stores';
 import { useProcessCache } from '@/features/time-tracker/hooks/useProcessCache';
+import { formatDateRange, formatLongDateRange } from '../lib/day-labels';
 import { formatDayHours } from '../lib/year-grid';
-import { bagUsage, setBag, vacationYearOf } from '../lib/vacations';
+import { bagDates, bagUsage, setBag, vacationRanges, vacationYearOf } from '../lib/vacations';
 
 /**
  * Vacaciones: las bolsas del año y la tarea común donde se imputan.
@@ -31,10 +32,20 @@ export function VacationsCard() {
   const [year, setYear] = useState(() => new Date().getFullYear());
   const [years, setYears] = useState(() => vacationConfig.get()?.years ?? {});
   const [target, setTarget] = useState(() => vacationConfig.get()?.target ?? null);
+  const [abiertas, setAbiertas] = useState<Set<string>>(() => new Set());
   const { processes } = useProcessCache();
 
   const vacationYear = vacationYearOf(years, year);
   const usage = bagUsage(vacationYear);
+
+  const alternar = (clave: string) => {
+    setAbiertas((previo) => {
+      const siguiente = new Set(previo);
+      if (siguiente.has(clave)) siguiente.delete(clave);
+      else siguiente.add(clave);
+      return siguiente;
+    });
+  };
 
   const guardar = (siguiente: VacationYear) => {
     vacationConfig.set({ years: { ...years, [String(year)]: siguiente } });
@@ -100,7 +111,15 @@ export function VacationsCard() {
         </div>
 
         <ul className="grid gap-2 sm:grid-cols-3">
-          {usage.map(({ bag, usados, quedan, horas }) => (
+          {usage.map(({ bag, usados, quedan, horas }) => {
+            const dias = bagDates(vacationYear, bag.id);
+            const tramos = vacationRanges(dias);
+            // La apertura se recuerda por año: cambiar de año no hereda el estado del anterior.
+            const clave = `${year}:${bag.id}`;
+            const abierta = abiertas.has(clave);
+            const listaId = `vacation-days-${bag.id}-${year}`;
+            const etiqueta = `${abierta ? 'Ocultar' : 'Ver'} días${abierta ? '' : ` (${dias.length})`} · ${bag.nombre}`;
+            return (
             <li key={bag.id} className="space-y-2 rounded-md border border-border/60 p-3">
               <p className="text-xs font-medium">{bag.nombre}</p>
               <div className="flex items-center gap-1.5">
@@ -135,8 +154,48 @@ export function VacationsCard() {
                   style={{ width: `${bag.dias > 0 ? Math.min(100, (usados / bag.dias) * 100) : 0}%` }}
                 />
               </div>
+              {dias.length === 0 ? (
+                <p className="text-xs text-muted-foreground">Sin días marcados</p>
+              ) : (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="h-7 w-full justify-between px-1.5 text-xs text-muted-foreground hover:text-foreground"
+                    aria-expanded={abierta}
+                    aria-controls={abierta ? listaId : undefined}
+                    aria-label={etiqueta}
+                    onClick={() => alternar(clave)}
+                  >
+                    <span>{abierta ? 'Ocultar días' : `Ver días (${dias.length})`}</span>
+                    <ChevronDown
+                      className={`h-3 w-3 transition-transform ${abierta ? 'rotate-180' : ''}`}
+                      aria-hidden="true"
+                    />
+                  </Button>
+                  {abierta && (
+                    <ul id={listaId} className="flex flex-wrap gap-1">
+                      {tramos.map(({ start, end }) => (
+                        <li key={start} data-vacation-from={start} data-vacation-to={end}>
+                          <Link
+                            to={`/?date=${start}`}
+                            title={formatLongDateRange(start, end)}
+                            className="block whitespace-nowrap rounded bg-muted px-1.5 py-0.5 text-xs tabular-nums text-foreground transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                          >
+                            {formatDateRange(start, end)}
+                            <span className="sr-only">
+                              {`: vacaciones ${formatLongDateRange(start, end)}. Ir a la Agenda.`}
+                            </span>
+                          </Link>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </>
+              )}
             </li>
-          ))}
+            );
+          })}
         </ul>
       </CardContent>
     </Card>

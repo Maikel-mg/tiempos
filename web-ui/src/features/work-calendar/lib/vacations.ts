@@ -58,6 +58,36 @@ export function bagUsage(year: VacationYear): BagUsage[] {
   });
 }
 
+export interface VacationRange {
+  start: string;
+  end: string;
+}
+
+function nextDay(date: string): string {
+  const d = new Date(`${date}T12:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
+/** Agrupa fechas consecutivas en tramos, para listas compactas. */
+export function vacationRanges(dates: string[]): VacationRange[] {
+  const ranges: VacationRange[] = [];
+  for (const date of [...dates].sort()) {
+    const last = ranges[ranges.length - 1];
+    if (last && nextDay(last.end) === date) last.end = date;
+    else ranges.push({ start: date, end: date });
+  }
+  return ranges;
+}
+
+/** Fechas marcadas en una bolsa, en orden cronológico. */
+export function bagDates(year: VacationYear, bagId: string): string[] {
+  return Object.entries(year.days)
+    .filter(([, day]) => day.bagId === bagId)
+    .map(([date]) => date)
+    .sort();
+}
+
 /** La bolsa del día marcado, o `null` si ese día no es de vacaciones. */
 export function bagOfDate(year: VacationYear, date: string): VacationBag | null {
   const day = year.days[date];

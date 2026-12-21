@@ -45,6 +45,45 @@ export function formatLongDate(date: string): string {
   });
 }
 
+const WEEKDAYS_SHORT = ['dom', 'lun', 'mar', 'mié', 'jue', 'vie', 'sáb'] as const;
+const MONTHS_SHORT = [
+  'ene',
+  'feb',
+  'mar',
+  'abr',
+  'may',
+  'jun',
+  'jul',
+  'ago',
+  'sep',
+  'oct',
+  'nov',
+  'dic',
+] as const;
+
+/** `2025-08-15` → `vie 15 ago`, para listas compactas de fechas. */
+export function formatShortDate(date: string): string {
+  const d = new Date(`${date}T12:00:00`);
+  return `${WEEKDAYS_SHORT[d.getDay()]} ${d.getDate()} ${MONTHS_SHORT[d.getMonth()]}`;
+}
+
+/** Un día o un tramo consecutivo en formato compacto: `15 ago` o `6–10 jul`. */
+export function formatDateRange(start: string, end: string): string {
+  if (start === end) return formatShortDate(start);
+  const s = new Date(`${start}T12:00:00`);
+  const e = new Date(`${end}T12:00:00`);
+  if (s.getMonth() === e.getMonth() && s.getFullYear() === e.getFullYear()) {
+    return `${s.getDate()}–${e.getDate()} ${MONTHS_SHORT[e.getMonth()]}`;
+  }
+  return `${s.getDate()} ${MONTHS_SHORT[s.getMonth()]} – ${e.getDate()} ${MONTHS_SHORT[e.getMonth()]}`;
+}
+
+/** Un día o un tramo en fecha larga: `15 de agosto de 2025` o `del 6 al 10 de julio de 2026`. */
+export function formatLongDateRange(start: string, end: string): string {
+  if (start === end) return formatLongDate(start);
+  return `del ${formatLongDate(start)} al ${formatLongDate(end)}`;
+}
+
 /**
  * Etiqueta accesible del día: fecha, tipo, nombre de la excepción y horas, en
  * ese orden, para que un lector de pantalla no tenga que deducirlo del color.
