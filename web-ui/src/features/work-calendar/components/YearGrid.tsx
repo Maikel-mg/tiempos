@@ -116,7 +116,7 @@ function DayCell({ day, schedule, original, vacation, highlight, onPickDay, onDa
       onClick={() => onPickDay(day.date)}
       onKeyDown={moveFocus}
       className={cn(
-        'flex min-h-6 items-center gap-1 overflow-hidden rounded-sm border border-border/30 px-1 text-[10px] leading-none tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex min-h-7 items-center gap-1.5 overflow-hidden rounded-sm border border-border/30 px-1.5 py-0.5 text-[10px] leading-none tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         style.cell,
         apagado && 'opacity-25',
         resaltado && `ring-2 ring-inset ${style.ring}`,
@@ -124,9 +124,9 @@ function DayCell({ day, schedule, original, vacation, highlight, onPickDay, onDa
     >
       <span className={cn(vacation && 'font-semibold')}>{day.day}</span>{' '}
       {vacation ? (
-        <span className="ml-auto flex shrink-0 items-center gap-1">
+        <span className="ml-auto flex shrink-0 items-center gap-1.5">
           {mark && (
-            <span className="inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded bg-background/85 px-1 py-0.5 font-semibold leading-none text-foreground ring-1 ring-inset ring-foreground/15">
+            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-background/85 px-1 py-0.5 font-semibold leading-none text-foreground ring-1 ring-inset ring-foreground/15">
               <span data-original-mark>{mark}</span>
               {originalHours != null && (
                 <span data-original-hours className="font-normal text-foreground/60 line-through">
@@ -135,7 +135,7 @@ function DayCell({ day, schedule, original, vacation, highlight, onPickDay, onDa
               )}
             </span>
           )}
-          <span className={`inline-flex shrink-0 items-center gap-0.5 whitespace-nowrap rounded bg-background/90 px-1 py-0.5 font-bold leading-none text-foreground ring-1 ring-inset ${style.ring}`}>
+          <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-background/90 px-1 py-0.5 font-bold leading-none text-foreground ring-1 ring-inset ${style.ring}`}>
             {badge && <span data-bag-badge>{badge}</span>}
             <span data-target-hours className="font-medium">
               {formatCellHours(schedule.hours)}
@@ -209,7 +209,7 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
 
   return (
     <div className="overflow-x-auto">
-      <div ref={gridRef} role="group" aria-label={`Días de ${year}`} className="min-w-[72rem] space-y-0.5">
+      <div ref={gridRef} role="group" aria-label={`Días de ${year}`} className="min-w-[78rem] space-y-0.5">
         <div className={GRID_COLS}>
           <div />
           {months.map((month) => (
