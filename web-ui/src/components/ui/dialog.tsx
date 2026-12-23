@@ -4,6 +4,31 @@ import { X } from "lucide-react"
 
 import { cn } from "@/lib/utils"
 
+/**
+ * Suelta el bloqueo que Radix deja en `<body>` al cerrar un diálogo modal.
+ *
+ * Con dos cierres en vuelo, `@radix-ui/react-dismissable-layer` puede no
+ * restaurar `pointer-events` y la página entera deja de responder —ni clics ni
+ * hover, tampoco la navegación— hasta recargar. Al desmontarse el diálogo se
+ * comprueba, ya terminado el commit, que no quede ningún otro abierto y se
+ * devuelve el body a la vida. Se espera un tick porque el diálogo que se abre
+ * en el mismo commit aún no está en el DOM al limpiar.
+ */
+function ModalLockGuard() {
+  React.useEffect(
+    () => () => {
+      setTimeout(() => {
+        if (document.querySelector('[role="dialog"], [role="alertdialog"]')) return
+        document.body.style.pointerEvents = ""
+        document.body.removeAttribute("data-scroll-locked")
+      }, 0)
+    },
+    []
+  )
+
+  return null
+}
+
 const Dialog = DialogPrimitive.Root
 
 const DialogTrigger = DialogPrimitive.Trigger
@@ -33,6 +58,7 @@ const DialogContent = React.forwardRef<
 >(({ className, children, ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
+    <ModalLockGuard />
     <DialogPrimitive.Content
       ref={ref}
       className={cn(
