@@ -1,5 +1,9 @@
 import { useState, useEffect, useCallback } from 'react';
 import { TimeTrackingService, type SplitEntryOutcome } from '../services/timeTrackingService';
+import {
+  notifyEntriesChanged,
+  subscribeEntriesChanged,
+} from '../services/entriesSignal';
 import type { SplitDescriptions } from '../lib/splitEntry';
 import { indexedDBStorage } from '@/lib/storage/IndexedDBStorage';
 import type { TimeEntry } from '../types';
@@ -15,22 +19,31 @@ export function useTimeEntries() {
   const [loading, setLoading] = useState(true);
 
   // Cargar todos los registros al montar
-  const loadEntries = useCallback(async () => {
-    setLoading(true);
+  const reloadEntries = useCallback(async () => {
     try {
       const data = await service.getEntries();
       // Ordenar por fecha descendente
       setEntries(data.sort((a, b) => b.date.localeCompare(a.date)));
     } catch (error) {
       console.error('Error loading entries:', error);
+    }
+  }, []);
+
+  const loadEntries = useCallback(async () => {
+    setLoading(true);
+    try {
+      await reloadEntries();
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [reloadEntries]);
 
   useEffect(() => {
     loadEntries();
   }, [loadEntries]);
+
+  // Los cambios hechos por otra pantalla o servicio refrescan esta lista.
+  useEffect(() => subscribeEntriesChanged(reloadEntries), [reloadEntries]);
 
   /**
    * Crea un nuevo registro de tiempo.
@@ -122,6 +135,7 @@ export function useTimeEntries() {
     setEntries((prev) =>
       prev.map((e) => (ids.includes(e.id) ? { ...e, synced: true, syncedAt } : e))
     );
+    notifyEntriesChanged();
   }, []);
 
   /**
@@ -133,6 +147,7 @@ export function useTimeEntries() {
     setEntries((prev) =>
       prev.map((e) => (ids.includes(e.id) ? { ...e, synced: false, syncedAt: undefined } : e))
     );
+    notifyEntriesChanged();
   }, []);
 
   /**

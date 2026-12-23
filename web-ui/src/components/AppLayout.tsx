@@ -21,6 +21,7 @@ import {
   FolderOpen,
   Settings,
   ListTodo,
+  Lightbulb,
 } from "lucide-react"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { uiConfig } from "@/config/stores"
@@ -30,6 +31,7 @@ import { CommandPalette } from "@/components/CommandPalette"
 import { useGlobalShortcuts } from "@/hooks/useGlobalShortcuts"
 import { useLiveTabTitle } from "@/hooks/useLiveTabTitle"
 import { WorkReminder } from "@/components/WorkReminder"
+import { ProposalsProvider, useProposalsContext } from "@/features/proposal-ui/ProposalsProvider"
 
 const mainNavItems = [
   {
@@ -72,6 +74,34 @@ const settingsNavItems = [
   },
 ]
 
+function ProposalsNavItem() {
+  const { proposals, openProposals } = useProposalsContext()
+  const count = proposals.length
+  const label = count > 0 ? `Propuestas, ${count} ${count === 1 ? 'pendiente' : 'pendientes'}` : 'Propuestas'
+
+  return (
+    <SidebarMenuItem>
+      <SidebarMenuButton
+        onClick={openProposals}
+        tooltip="Propuestas"
+        aria-label={label}
+        className={count === 0 ? 'opacity-60' : undefined}
+      >
+        <Lightbulb />
+        <span>Propuestas</span>
+        {count > 0 && (
+          <span
+            aria-hidden="true"
+            className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-white group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:px-1 group-data-[collapsible=icon]:text-[9px]"
+          >
+            {count}
+          </span>
+        )}
+      </SidebarMenuButton>
+    </SidebarMenuItem>
+  )
+}
+
 function GlobalShortcuts() {
   useGlobalShortcuts();
   return null;
@@ -95,6 +125,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
   return (
     <CommandPaletteProvider>
       <CommandActionsProvider>
+        <ProposalsProvider>
         <SidebarProvider open={open} onOpenChange={setOpen}>
           <div className="min-h-screen flex flex-grow">
             <Sidebar collapsible="icon" className="border-r border-border/50">
@@ -150,6 +181,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <SidebarGroup className="mt-auto">
                   <SidebarGroupContent>
                     <SidebarMenu>
+                      {/* Orden del grupo inferior: Propuestas → Vacaciones → Configuración. */}
+                      <ProposalsNavItem />
                       {settingsNavItems.map((item) => (
                         <SidebarMenuItem key={item.url}>
                           <NavLink
@@ -183,6 +216,7 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
         <GlobalShortcuts />
         <LiveTabTitle />
         <WorkReminder />
+        </ProposalsProvider>
       </CommandActionsProvider>
     </CommandPaletteProvider>
   )

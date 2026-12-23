@@ -4,6 +4,7 @@ import { buildSplitHalves, planSplit } from '../lib/splitEntry';
 import type { SplitDescriptions } from '../lib/splitEntry';
 import type { ImportedEntryInput } from '../lib/parseImportEntries';
 import type { TimeEntry, TimerState, Proceso } from '../types';
+import { notifyEntriesChanged } from './entriesSignal';
 
 function formatTimeHHMM(date: Date): string {
   return date.toTimeString().slice(0, 5); // HH:MM
@@ -69,6 +70,7 @@ export class TimeTrackingService {
     };
 
     await this.storage.saveEntry(entry);
+    notifyEntriesChanged();
     return entry;
   }
 
@@ -94,6 +96,7 @@ export class TimeTrackingService {
     }
 
     await this.storage.updateEntry(updated);
+    notifyEntriesChanged();
     return updated;
   }
 
@@ -102,6 +105,7 @@ export class TimeTrackingService {
    */
   async deleteEntry(id: string): Promise<void> {
     await this.storage.deleteEntry(id);
+    notifyEntriesChanged();
   }
 
   /**
@@ -133,6 +137,7 @@ export class TimeTrackingService {
     });
 
     await this.storage.saveEntries([first, second]);
+    notifyEntriesChanged();
 
     return { ok: true, first, second };
   }
@@ -169,6 +174,7 @@ export class TimeTrackingService {
     const persistedFirst: TimeEntry = { ...first, id: uuidv4() };
 
     await this.storage.saveEntry(persistedFirst);
+    notifyEntriesChanged();
 
     return {
       ok: true,
@@ -217,6 +223,7 @@ export class TimeTrackingService {
     }
 
     await this.storage.saveEntries(entries);
+    if (entries.length > 0) notifyEntriesChanged();
     return { imported: entries.length, skipped: inputs.length - entries.length };
   }
 

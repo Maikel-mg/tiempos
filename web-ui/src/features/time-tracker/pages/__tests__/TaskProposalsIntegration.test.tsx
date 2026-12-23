@@ -1,22 +1,75 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, beforeEach, beforeAll } from 'vitest';
 import '@testing-library/jest-dom';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, fireEvent } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import { MemoryRouter, useLocation } from 'react-router-dom';
+import { AppLayout } from '@/components/AppLayout';
 import { TimeTrackingPage } from '../TimeTrackingPage';
 import { useTimer } from '../../hooks/useTimer';
-import { useTimeEntries } from '../../hooks/useTimeEntries';
 import { toast } from 'sonner';
+import { proposalConfig } from '@/config/stores';
 import type { TimeEntry } from '../../types';
 
 // Mock pointer capture for Radix UI Select in jsdom
 Element.prototype.hasPointerCapture = vi.fn(() => false);
 
+// Registrar de cambios de Registros compartido por todas las instancias del hook.
+const store = vi.hoisted(() => {
+  const state = { entries: [] as any[], listeners: new Set<() => void>() };
+  return {
+    state,
+    subscribe: (listener: () => void) => {
+      state.listeners.add(listener);
+      return () => {
+        state.listeners.delete(listener);
+      };
+    },
+    getSnapshot: () => state.entries,
+    setEntries: (entries: any[]) => {
+      state.entries = entries;
+      state.listeners.forEach((listener) => listener());
+    },
+    updateEntry: vi.fn(async (id: string, data: any) => {
+      let updated: any = null;
+      state.entries = state.entries.map((entry) => {
+        if (entry.id !== id) return entry;
+        updated = { ...entry, ...data };
+        return updated;
+      });
+      state.listeners.forEach((listener) => listener());
+      return updated;
+    }),
+  };
+});
+
+vi.mock('../../hooks/useTimeEntries', async () => {
+  const React = await import('react');
+  return {
+    useTimeEntries: () => {
+      const entries = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
+      return {
+        entries,
+        loading: false,
+        createEntry: vi.fn(),
+        updateEntry: store.updateEntry,
+        deleteEntry: vi.fn(),
+        splitEntry: vi.fn(),
+        splitRunningTimer: vi.fn(),
+        markSynced: vi.fn(),
+        markUnsynced: vi.fn(),
+        refresh: vi.fn(),
+        getEntriesByDateRange: vi.fn(),
+      };
+    },
+  };
+});
+
 vi.mock('../../hooks/useTimer');
-vi.mock('../../hooks/useTimeEntries');
 vi.mock('../../lib/timerCrossingDetector', () => ({
   detectCrossing: () => ({ crossed: false }),
 }));
+vi.mock('@/components/WorkReminder', () => ({ WorkReminder: () => null }));
 vi.mock('sonner', () => ({
   toast: Object.assign(vi.fn(), {
     success: vi.fn(),
@@ -61,9 +114,21 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
 
-function renderWithProviders(ui: React.ReactElement) {
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location">{location.pathname}</div>;
+}
+
+function renderShell(initialPath = '/time-tracker') {
   return render(
-    <QueryClientProvider client={queryClient}>{ui}</QueryClientProvider>
+    <QueryClientProvider client={queryClient}>
+      <MemoryRouter initialEntries={[initialPath]}>
+        <AppLayout>
+          <TimeTrackingPage />
+          <LocationProbe />
+        </AppLayout>
+      </MemoryRouter>
+    </QueryClientProvider>,
   );
 }
 
@@ -74,6 +139,7 @@ function currentMonthDate(day: number): string {
 
 const GENERIC_TASK = 'IPKWEB 2026-06. Errores';
 const DESCRIPTION = 'Corrección de bugs en módulo de reportes';
+const PROPOSED_NAME = `IPKWEB 2026-06. ${DESCRIPTION}`;
 
 function makeGenericEntry(
   id: string,
@@ -98,7 +164,7 @@ function makeGenericEntry(
   };
 }
 
-const mockUpdateEntry = vi.fn().mockResolvedValue(null);
+const mockUpdateEntry = store.updateEntry;
 
 function setupMocks(entries: TimeEntry[]) {
   vi.mocked(useTimer).mockReturnValue({
@@ -111,213 +177,212 @@ function setupMocks(entries: TimeEntry[]) {
     updateStartTime: vi.fn(),
     updateDescription: vi.fn(),
     updateTask: vi.fn(),
-  });
-
-  vi.mocked(useTimeEntries).mockReturnValue({
-    entries,
-    loading: false,
-    createEntry: vi.fn(),
-    updateEntry: mockUpdateEntry,
-    deleteEntry: vi.fn(),
-    splitEntry: vi.fn(),
-    splitRunningTimer: vi.fn(),
-    markSynced: vi.fn(),
-    markUnsynced: vi.fn(),
-    refresh: vi.fn(),
-    getEntriesByDateRange: vi.fn(),
-  });
+  } as any);
+  store.state.entries = entries;
+  store.state.listeners.clear();
 }
+
+const accessButton = () => screen.getByRole('button', { name: /^Propuestas/, hidden: true });
+
+beforeAll(() => {
+  Element.prototype.scrollIntoView = vi.fn();
+  Object.defineProperty(window, 'matchMedia', {
+    writable: true,
+    value: vi.fn().mockImplementation((query: string) => ({
+      matches: false,
+      media: query,
+      onchange: null,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    })),
+  });
+});
 
 beforeEach(() => {
   vi.clearAllMocks();
+  proposalConfig.reset();
 });
 
-describe('TaskProposals acceptance integration', () => {
-  describe('proposal indicator visibility based on threshold', () => {
-    it('shows proposal indicator when entries exceed 8h threshold', () => {
-      // 3 entries × 3h each = 9h > 8h → proposal should appear
-      const entries = [
+describe('Propuestas de Tarea globales', () => {
+  describe('acceso en la barra lateral', () => {
+    it('se ve en cualquier ruta y queda por encima de Configuración', () => {
+      setupMocks([]);
+      renderShell('/projects');
+
+      const access = accessButton();
+      const settings = screen.getByRole('button', { name: 'Configuración' });
+      expect(access.compareDocumentPosition(settings) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    });
+
+    it('en 0 queda sin badge, abre el modal vacío y no cambia la URL', async () => {
+      const user = userEvent.setup();
+      setupMocks([]);
+      renderShell('/projects');
+
+      expect(accessButton()).toHaveAccessibleName('Propuestas');
+
+      await user.click(accessButton());
+
+      expect(await screen.findByText('No hay propuestas pendientes')).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent('/projects');
+    });
+  });
+
+  describe('contador y modal con propuestas', () => {
+    it('muestra badge numérico, nombre accesible con la cantidad y abre las filas sin navegar', async () => {
+      const user = userEvent.setup();
+      setupMocks([
         makeGenericEntry('e1', 3 * 3600, { day: 5 }),
         makeGenericEntry('e2', 3 * 3600, { day: 6 }),
         makeGenericEntry('e3', 3 * 3600, { day: 7 }),
-      ];
-      setupMocks(entries);
+      ]);
+      renderShell('/projects');
 
-      renderWithProviders(<TimeTrackingPage />);
+      expect(accessButton()).toHaveAccessibleName('Propuestas, 1 pendiente');
+      expect(accessButton()).toHaveTextContent('1');
 
-      expect(screen.getByRole('button', { name: /propuesta/ })).toBeInTheDocument();
+      await user.click(accessButton());
+
+      expect(await screen.findByText('Seleccionar ID de Tarea')).toBeInTheDocument();
+      expect(screen.getByDisplayValue(PROPOSED_NAME)).toBeInTheDocument();
+      expect(screen.getByTestId('location')).toHaveTextContent('/projects');
     });
 
-    it('hides proposal indicator when entries sum below threshold', () => {
-      // 3 entries × 2h each = 6h < 8h → no proposal
-      const entries = [
+    it('sin superar el umbral no hay badge y el modal sale vacío', async () => {
+      const user = userEvent.setup();
+      setupMocks([
         makeGenericEntry('e1', 2 * 3600, { day: 5 }),
         makeGenericEntry('e2', 2 * 3600, { day: 6 }),
         makeGenericEntry('e3', 2 * 3600, { day: 7 }),
-      ];
-      setupMocks(entries);
+      ]);
+      renderShell();
 
-      renderWithProviders(<TimeTrackingPage />);
+      expect(accessButton()).toHaveAccessibleName('Propuestas');
 
-      expect(screen.queryByRole('button', { name: /propuesta/ })).not.toBeInTheDocument();
+      await user.click(accessButton());
+
+      expect(await screen.findByText('No hay propuestas pendientes')).toBeInTheDocument();
     });
-  });
 
-  describe('modal opens on indicator click', () => {
-    it('opens TaskProposalModal when proposal indicator is clicked', async () => {
-      const user = userEvent.setup();
-      const entries = [
+    it('recalcula el contador al cambiar el umbral en Configuración', async () => {
+      setupMocks([
         makeGenericEntry('e1', 3 * 3600, { day: 5 }),
         makeGenericEntry('e2', 3 * 3600, { day: 6 }),
         makeGenericEntry('e3', 3 * 3600, { day: 7 }),
-      ];
-      setupMocks(entries);
+      ]);
+      renderShell();
 
-      renderWithProviders(<TimeTrackingPage />);
+      expect(accessButton()).toHaveAccessibleName('Propuestas, 1 pendiente');
 
-      // Proposal indicator should be visible
-      const indicator = screen.getByRole('button', { name: /propuesta/ });
-      expect(indicator).toBeInTheDocument();
+      proposalConfig.set({ thresholdHours: 20 });
 
-      // Click the indicator to open modal
-      await user.click(indicator);
-
-      // Modal should open with the title "Seleccionar ID de Tarea"
       await waitFor(() => {
-        expect(screen.getByText('Seleccionar ID de Tarea')).toBeInTheDocument();
+        expect(accessButton()).toHaveAccessibleName('Propuestas');
       });
     });
   });
 
-  describe('acceptance reassigns entries', () => {
-    it('reassigns only non-synced entries and skips synced ones', async () => {
+  describe('aceptación desde el modal global', () => {
+    it('reasigna sólo las entradas no sincronizadas', async () => {
       const user = userEvent.setup();
-
-      // 3 entries: 2 unsynced (e1, e2), 1 synced (e3). Total 9h > 8h
-      const entries = [
+      setupMocks([
         makeGenericEntry('e1', 3 * 3600, { day: 5, synced: false }),
         makeGenericEntry('e2', 3 * 3600, { day: 6, synced: false }),
         makeGenericEntry('e3', 3 * 3600, { day: 7, synced: true }),
-      ];
-      setupMocks(entries);
+      ]);
+      renderShell();
 
-      renderWithProviders(<TimeTrackingPage />);
+      await user.click(accessButton());
+      await screen.findByText('Seleccionar ID de Tarea');
 
-      // Open the modal
-      const indicator = screen.getByRole('button', { name: /propuesta/ });
-      await user.click(indicator);
+      await user.click(screen.getByRole('button', { name: 'Seleccionar Proceso' }));
+      await user.click(screen.getByText('Select'));
 
       await waitFor(() => {
-        expect(screen.getByText('Seleccionar ID de Tarea')).toBeInTheDocument();
-      });
-
-      // Click "Seleccionar Proceso" to trigger the acceptance flow
-      const selectBtn = screen.getByRole('button', { name: 'Seleccionar Proceso' });
-      await user.click(selectBtn);
-
-      // The mocked ProcessSelector should appear and provide a process ID
-      const processOption = screen.getByText('Select');
-      await user.click(processOption);
-
-      // Wait for the handler to process
-      await waitFor(() => {
-        // updateEntry should be called for e1 and e2 (non-synced), but NOT for e3 (synced)
         expect(mockUpdateEntry).toHaveBeenCalledTimes(2);
       });
-
-      // Verify the correct entries were updated
       expect(mockUpdateEntry).toHaveBeenCalledWith(
         'e1',
-        expect.objectContaining({
-          taskId: 123,
-          taskName: expect.any(String),
-        })
+        expect.objectContaining({ taskId: 123 }),
       );
       expect(mockUpdateEntry).toHaveBeenCalledWith(
         'e2',
-        expect.objectContaining({
-          taskId: 123,
-          taskName: expect.any(String),
-        })
+        expect.objectContaining({ taskId: 123 }),
       );
-
-      // Verify synced entry (e3) was NOT updated
-      expect(mockUpdateEntry).not.toHaveBeenCalledWith(
-        'e3',
-        expect.anything()
-      );
-    });
-  });
-
-  describe('toast feedback', () => {
-    it('shows success toast with reassigned entry count', async () => {
-      const user = userEvent.setup();
-
-      const entries = [
-        makeGenericEntry('e1', 3 * 3600, { day: 5, synced: false }),
-        makeGenericEntry('e2', 3 * 3600, { day: 6, synced: false }),
-        makeGenericEntry('e3', 3 * 3600, { day: 7, synced: true }),
-      ];
-      setupMocks(entries);
-
-      renderWithProviders(<TimeTrackingPage />);
-
-      // Open modal
-      const indicator = screen.getByRole('button', { name: /propuesta/ });
-      await user.click(indicator);
-
-      await waitFor(() => {
-        expect(screen.getByText('Seleccionar ID de Tarea')).toBeInTheDocument();
-      });
-
-      // Trigger acceptance
-      const selectBtn = screen.getByRole('button', { name: 'Seleccionar Proceso' });
-      await user.click(selectBtn);
-      const processOption = screen.getByText('Select');
-      await user.click(processOption);
-
-      // Wait for the toast
+      expect(mockUpdateEntry).not.toHaveBeenCalledWith('e3', expect.anything());
       await waitFor(() => {
         expect(toast.success).toHaveBeenCalledWith(
-          expect.stringContaining('2 entrada(s) reasignada(s)')
+          expect.stringContaining('2 entrada(s) reasignada(s)'),
         );
       });
     });
 
-    it('shows info toast when all entries in proposal are already synced', async () => {
+    it('al aceptar la última propuesta desaparece el badge, queda el estado vacío y la lista se refresca', async () => {
       const user = userEvent.setup();
+      const today = new Date().getDate();
+      setupMocks([
+        makeGenericEntry('e1', 3 * 3600, { day: today }),
+        makeGenericEntry('e2', 3 * 3600, { day: today }),
+        makeGenericEntry('e3', 3 * 3600, { day: today }),
+      ]);
+      renderShell();
 
-      // All entries synced → toReassign will be empty
-      const entries = [
+      await user.click(accessButton());
+      await screen.findByText('Seleccionar ID de Tarea');
+      await user.click(screen.getByRole('button', { name: 'Seleccionar Proceso' }));
+      await user.click(screen.getByText('Select'));
+
+      await waitFor(() => {
+        expect(accessButton()).toHaveAccessibleName('Propuestas');
+      });
+      expect(screen.getByText('No hay propuestas pendientes')).toBeInTheDocument();
+      // La lista de Mi TimeTracker refleja la reasignación sin recargar.
+      expect((await screen.findAllByText(PROPOSED_NAME)).length).toBeGreaterThan(0);
+    });
+
+    it('si todas están sincronizadas avisa de que no hay nada que reasignar', async () => {
+      const user = userEvent.setup();
+      setupMocks([
         makeGenericEntry('e1', 3 * 3600, { day: 5, synced: true }),
         makeGenericEntry('e2', 3 * 3600, { day: 6, synced: true }),
         makeGenericEntry('e3', 3 * 3600, { day: 7, synced: true }),
-      ];
-      setupMocks(entries);
+      ]);
+      renderShell();
 
-      renderWithProviders(<TimeTrackingPage />);
+      await user.click(accessButton());
+      await screen.findByText('Seleccionar ID de Tarea');
+      await user.click(screen.getByRole('button', { name: 'Seleccionar Proceso' }));
+      await user.click(screen.getByText('Select'));
 
-      // Card should still appear (extractor doesn't check synced status)
-      const indicator = screen.getByRole('button', { name: /propuesta/ });
-      expect(indicator).toBeInTheDocument();
+      await waitFor(() => {
+        expect(toast.info).toHaveBeenCalledWith('No hay entradas pendientes para reasignar');
+      });
+      expect(mockUpdateEntry).not.toHaveBeenCalled();
+    });
+  });
 
-      await user.click(indicator);
+  describe('paleta de comandos', () => {
+    it('«Abrir propuestas» abre el modal global y cierra la paleta', async () => {
+      const user = userEvent.setup();
+      setupMocks([
+        makeGenericEntry('e1', 3 * 3600, { day: 5 }),
+        makeGenericEntry('e2', 3 * 3600, { day: 6 }),
+        makeGenericEntry('e3', 3 * 3600, { day: 7 }),
+      ]);
+      renderShell();
+
+      fireEvent.keyDown(window, { key: 'k', ctrlKey: true });
+      const input = await screen.findByPlaceholderText('Buscar acciones o páginas...');
+      await user.type(input, 'propuestas');
+      await user.click(await screen.findByRole('option', { name: /Abrir propuestas/ }));
 
       await waitFor(() => {
         expect(screen.getByText('Seleccionar ID de Tarea')).toBeInTheDocument();
       });
-
-      const selectBtn = screen.getByRole('button', { name: 'Seleccionar Proceso' });
-      await user.click(selectBtn);
-      const processOption = screen.getByText('Select');
-      await user.click(processOption);
-
-      // Should show "no entries to reassign" info toast
-      await waitFor(() => {
-        expect(toast.info).toHaveBeenCalledWith(
-          'No hay entradas pendientes para reasignar'
-        );
-      });
+      expect(screen.queryByPlaceholderText('Buscar acciones o páginas...')).not.toBeInTheDocument();
     });
   });
 });

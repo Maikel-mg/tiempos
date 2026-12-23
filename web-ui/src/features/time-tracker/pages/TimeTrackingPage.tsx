@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react';
-import { Database, Table, LayoutGrid, Lightbulb } from 'lucide-react';
+import { Database, Table, LayoutGrid } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs';
@@ -18,11 +18,8 @@ import { usePeriodFilter } from '../hooks/usePeriodFilter';
 import { useTimeTrackingSession, useTimeTrackingFlows } from '../hooks/useTimeTrackingSession';
 import { useBulkReassign } from '../hooks/useBulkReassign';
 import { BulkReassignDialog } from '../components/BulkReassignDialog';
-import { useProposals } from '../hooks/useProposals';
 import { useEntryTableNavigation } from '../hooks/useEntryTableNavigation';
 import { useTimeTrackerCommandActions } from '../hooks/useTimeTrackerCommandActions';
-import { wizardConfig } from '@/config/stores';
-import { TaskProposalModal } from '@/features/proposal-ui/components/TaskProposalModal';
 
 export function TimeTrackingPage() {
   const session = useTimeTrackingSession();
@@ -90,9 +87,6 @@ export function TimeTrackingPage() {
     skippedSyncedCount,
     handleReassign,
   } = useBulkReassign({ entries, selectedIds, setSelectedIds, updateEntry });
-
-  const { proposalModalOpen, setProposalModalOpen, proposals, handleAcceptProposal } =
-    useProposals({ entries, updateEntry });
 
   const handleApplyOverlapFix = useCallback(async (fix: OverlapFix) => {
     try {
@@ -181,18 +175,6 @@ export function TimeTrackingPage() {
           todayInRange={todayInRange}
         />
 
-        <TaskProposalModal
-          open={proposalModalOpen}
-          onOpenChange={setProposalModalOpen}
-          proposals={proposals}
-          onAccept={handleAcceptProposal}
-          config={{
-            usuario: wizardConfig.get()?.usuario ?? '',
-            fase: wizardConfig.get()?.fase ?? '',
-            tipoHora: wizardConfig.get()?.tipoHora ?? '11',
-          }}
-        />
-
         {/* Period selector + View tabs row */}
         <div className="flex items-center justify-between flex-col sm:flex-row gap-4">
           <PeriodSelector
@@ -232,20 +214,6 @@ export function TimeTrackingPage() {
               Total del período:{' '}
               <strong className="text-foreground font-medium">{periodTotalDisplay}</strong>
             </span>
-            {proposals.length > 0 && (
-              <button
-                onClick={() => setProposalModalOpen(true)}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-950/40 hover:bg-amber-100 dark:hover:bg-amber-900/40 transition-colors"
-                title={`${proposals.length} propuesta(s) de tarea pendiente(s)`}
-              >
-                <Lightbulb className="w-3.5 h-3.5" />
-                <span>{proposals.length} propuesta{proposals.length !== 1 ? 's' : ''}</span>
-                <span className="relative flex h-1.5 w-1.5">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-amber-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-1.5 w-1.5 bg-amber-500"></span>
-                </span>
-              </button>
-            )}
             {pendingEntries.length > 0 && (
               <Button
                 variant="outline"

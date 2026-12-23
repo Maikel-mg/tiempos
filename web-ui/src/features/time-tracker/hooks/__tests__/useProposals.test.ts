@@ -15,7 +15,7 @@ vi.mock('sonner', () => ({
 }));
 
 vi.mock('@/config/stores', () => ({
-  proposalConfig: { get: vi.fn() },
+  proposalConfig: { get: vi.fn(), subscribe: vi.fn(() => () => {}) },
 }));
 
 const GENERIC_TASK = 'IPKWEB 2026-06. Errores';
@@ -210,6 +210,28 @@ describe('useProposals', () => {
     expect(toast.success).toHaveBeenCalledWith(
       `2 entrada(s) reasignada(s) a "${proposal.proposedName}"`,
     );
+  });
+
+  it('recalcula las propuestas cuando cambia el umbral configurado', () => {
+    let onChange: ((config: { thresholdHours: number }) => void) | undefined;
+    vi.mocked(proposalConfig.subscribe).mockImplementation((callback) => {
+      onChange = callback as (config: { thresholdHours: number }) => void;
+      return () => {};
+    });
+    const { result } = setup({
+      entries: [
+        makeEntry({ id: 'e1', duration: 3 * 3600, date: currentMonthDate(5) }),
+        makeEntry({ id: 'e2', duration: 3 * 3600, date: currentMonthDate(6) }),
+        makeEntry({ id: 'e3', duration: 3 * 3600, date: currentMonthDate(7) }),
+      ],
+    });
+    expect(result.current.proposals).toHaveLength(1);
+
+    act(() => {
+      onChange?.({ thresholdHours: 20 });
+    });
+
+    expect(result.current.proposals).toEqual([]);
   });
 
   it('ante un fallo de persistencia avisa con el error', async () => {
