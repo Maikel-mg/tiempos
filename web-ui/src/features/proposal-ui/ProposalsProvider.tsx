@@ -7,9 +7,7 @@ import { TaskProposalModal } from './components/TaskProposalModal';
 
 interface ProposalsContextValue {
   proposals: TaskProposal[];
-  proposalModalOpen: boolean;
   openProposals: () => void;
-  setProposalModalOpen: (open: boolean) => void;
 }
 
 const ProposalsContext = createContext<ProposalsContextValue | null>(null);
@@ -27,11 +25,9 @@ export function ProposalsProvider({ children }: { children: ReactNode }) {
   const value = useMemo<ProposalsContextValue>(
     () => ({
       proposals,
-      proposalModalOpen,
       openProposals: () => setProposalModalOpen(true),
-      setProposalModalOpen,
     }),
-    [proposals, proposalModalOpen, setProposalModalOpen],
+    [proposals, setProposalModalOpen],
   );
 
   const wizard = wizardConfig.get();

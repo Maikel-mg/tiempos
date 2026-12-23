@@ -87,8 +87,6 @@ export function CommandPalette() {
           </>
         )}
 
-        <CommandSeparator />
-
         {/* Global proposals action */}
         <CommandGroup heading="Propuestas">
           <CommandItem

@@ -8,7 +8,7 @@ import { AppLayout } from '@/components/AppLayout';
 import { TimeTrackingPage } from '../TimeTrackingPage';
 import { useTimer } from '../../hooks/useTimer';
 import { toast } from 'sonner';
-import { proposalConfig } from '@/config/stores';
+import { proposalConfig, uiConfig } from '@/config/stores';
 import type { TimeEntry } from '../../types';
 
 // Mock pointer capture for Radix UI Select in jsdom
@@ -16,7 +16,7 @@ Element.prototype.hasPointerCapture = vi.fn(() => false);
 
 // Registrar de cambios de Registros compartido por todas las instancias del hook.
 const store = vi.hoisted(() => {
-  const state = { entries: [] as any[], listeners: new Set<() => void>() };
+  const state = { entries: [] as TimeEntry[], listeners: new Set<() => void>() };
   return {
     state,
     subscribe: (listener: () => void) => {
@@ -26,12 +26,12 @@ const store = vi.hoisted(() => {
       };
     },
     getSnapshot: () => state.entries,
-    setEntries: (entries: any[]) => {
+    setEntries: (entries: TimeEntry[]) => {
       state.entries = entries;
       state.listeners.forEach((listener) => listener());
     },
-    updateEntry: vi.fn(async (id: string, data: any) => {
-      let updated: any = null;
+    updateEntry: vi.fn(async (id: string, data: Partial<TimeEntry>) => {
+      let updated: TimeEntry | null = null;
       state.entries = state.entries.map((entry) => {
         if (entry.id !== id) return entry;
         updated = { ...entry, ...data };
@@ -177,7 +177,7 @@ function setupMocks(entries: TimeEntry[]) {
     updateStartTime: vi.fn(),
     updateDescription: vi.fn(),
     updateTask: vi.fn(),
-  } as any);
+  });
   store.state.entries = entries;
   store.state.listeners.clear();
 }
@@ -204,6 +204,7 @@ beforeAll(() => {
 beforeEach(() => {
   vi.clearAllMocks();
   proposalConfig.reset();
+  uiConfig.reset();
 });
 
 describe('Propuestas de Tarea globales', () => {
@@ -228,6 +229,30 @@ describe('Propuestas de Tarea globales', () => {
 
       expect(await screen.findByText('No hay propuestas pendientes')).toBeInTheDocument();
       expect(screen.getByTestId('location')).toHaveTextContent('/projects');
+    });
+
+    it('se activa con teclado', async () => {
+      const user = userEvent.setup();
+      setupMocks([]);
+      renderShell('/projects');
+
+      accessButton().focus();
+      await user.keyboard('{Enter}');
+
+      expect(await screen.findByText('No hay propuestas pendientes')).toBeInTheDocument();
+    });
+
+    it('con la barra colapsada mantiene el badge y el nombre accesible', () => {
+      setupMocks([
+        makeGenericEntry('e1', 3 * 3600, { day: 5 }),
+        makeGenericEntry('e2', 3 * 3600, { day: 6 }),
+        makeGenericEntry('e3', 3 * 3600, { day: 7 }),
+      ]);
+      uiConfig.set({ sidebarOpen: false });
+      renderShell('/projects');
+
+      expect(accessButton()).toHaveAccessibleName('Propuestas, 1 pendiente');
+      expect(accessButton()).toHaveTextContent('1');
     });
   });
 
