@@ -8,6 +8,7 @@ import { WorkCalendarPage } from '../pages/WorkCalendarPage';
 import { scheduleConfig, vacationConfig } from '@/config/stores';
 import { getDailyTarget } from '@/features/time-tracker/lib/schedule';
 import { timeTrackingService } from '@/features/time-tracker/services/timeTrackingService';
+import { DEFAULT_BAGS } from '../lib/vacations';
 
 vi.mock('sonner', () => ({
   toast: {
@@ -366,7 +367,149 @@ describe('WorkCalendarPage', () => {
       // El día deja de repartir horas y la casilla lo dice.
       expect(getDailyTarget('2025-08-20')).toBe(0);
       expect(cell('2025-08-20').getAttribute('aria-label')).toContain('vacaciones');
-      expect(cell('2025-08-20').textContent).toBe('20 0');
+      expect(cell('2025-08-20').textContent).toContain('20');
+      expect(cell('2025-08-20').querySelector('[data-target-hours]')).toHaveTextContent('0');
+    });
+
+    it('cada bolsa se distingue con insignia, color y jornada original visible', () => {
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: {
+              '2025-08-20': { bagId: 'intensiva' },
+              '2025-08-21': { bagId: 'elegir' },
+              '2025-08-22': { bagId: 'libre' },
+            },
+          },
+        },
+      });
+      renderPage();
+
+      const intensivaCell = cell('2025-08-20');
+      const elegirCell = cell('2025-08-21');
+      const libreCell = cell('2025-08-22');
+
+      expect(intensivaCell.querySelector('[data-bag-badge]')).toHaveTextContent('O');
+      expect(elegirCell.querySelector('[data-bag-badge]')).toHaveTextContent('A');
+      expect(libreCell.querySelector('[data-bag-badge]')).toHaveTextContent('D');
+      expect(intensivaCell.className).not.toBe(elegirCell.className);
+      expect(elegirCell.className).not.toBe(libreCell.className);
+
+      // 2025-08-20 está en jornada intensiva (7 h): la casilla conserva 0 como objetivo
+      // y enseña la marca y las horas originales tachadas.
+      expect(intensivaCell.querySelector('[data-original-mark]')).toHaveTextContent('I');
+      expect(intensivaCell.querySelector('[data-original-hours]')).toHaveTextContent('7');
+      expect(intensivaCell.querySelector('[data-original-hours]')).toHaveClass('line-through');
+      expect(intensivaCell.querySelector('[data-target-hours]')).toHaveTextContent('0');
+
+      const aria = intensivaCell.getAttribute('aria-label') ?? '';
+      expect(aria).toMatch(/vacaciones/i);
+      expect(aria).toMatch(/Jornada intensiva \(obligatorios\)/i);
+      expect(aria).toMatch(/jornada intensiva/i);
+      expect(aria).toMatch(/7 h/i);
+      expect(aria).toMatch(/0 h/i);
+      expect(intensivaCell.getAttribute('title')).toContain('Jornada intensiva (obligatorios)');
+    });
+
+    it('una bolsa desconocida usa el estilo genérico de vacaciones', () => {
+      const otra = { id: 'otra', nombre: 'Otra bolsa', dias: 1, horasPorDia: 8 };
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: [...DEFAULT_BAGS, otra],
+            days: { '2025-08-20': { bagId: 'otra' } },
+          },
+        },
+      });
+      renderPage();
+
+      const otraCell = cell('2025-08-20');
+      expect(otraCell.querySelector('[data-bag-badge]')).toBeNull();
+      expect(otraCell).toHaveClass('bg-emerald-500/30');
+    });
+
+    it('un festivo de origen conserva la marca F pero no horas originales', () => {
+      scheduleConfig.set({ exceptions: [intensiva, asuncion] });
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: { '2025-08-15': { bagId: 'elegir' } },
+          },
+        },
+      });
+      renderPage();
+
+      const festivoCell = cell('2025-08-15');
+      expect(festivoCell.querySelector('[data-original-mark]')).toHaveTextContent('F');
+      expect(festivoCell.querySelector('[data-original-hours]')).toBeNull();
+      expect(festivoCell.querySelector('[data-target-hours]')).toHaveTextContent('0');
+    });
+
+    it('un día laborable normal muestra la marca L y sus horas originales', () => {
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: { '2025-03-10': { bagId: 'libre' } },
+          },
+        },
+      });
+      renderPage();
+
+      const lunes = cell('2025-03-10');
+      expect(lunes.querySelector('[data-original-mark]')).toHaveTextContent('L');
+      expect(lunes.querySelector('[data-original-hours]')).toHaveTextContent('8:15');
+      expect(lunes.querySelector('[data-bag-badge]')).toHaveTextContent('D');
+      expect(lunes.getAttribute('aria-label')).toMatch(/vacaciones.*laborable.*8:15 h.*0 h/i);
+    });
+
+    it('un fin de semana de vacaciones no añade marca ni horas originales', () => {
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: { '2025-08-23': { bagId: 'intensiva' } },
+          },
+        },
+      });
+      renderPage();
+
+      const sabado = cell('2025-08-23');
+      expect(sabado.querySelector('[data-original-mark]')).toBeNull();
+      expect(sabado.querySelector('[data-original-hours]')).toBeNull();
+      expect(sabado.querySelector('[data-target-hours]')).toHaveTextContent('0');
+      expect(sabado.querySelector('[data-bag-badge]')).toHaveTextContent('O');
+    });
+
+    it('la leyenda conserva una sola entrada de Vacaciones y resalta todas las bolsas', async () => {
+      const user = userEvent.setup();
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: {
+              '2025-08-20': { bagId: 'intensiva' },
+              '2025-08-21': { bagId: 'elegir' },
+            },
+          },
+        },
+      });
+      renderPage();
+
+      expect(screen.getAllByRole('button', { name: /^Vacaciones$/ })).toHaveLength(1);
+      await user.click(screen.getByRole('button', { name: /^Vacaciones$/ }));
+
+      expect(cell('2025-08-20')).toHaveClass('ring-2');
+      expect(cell('2025-08-21')).toHaveClass('ring-2');
+      expect(cell('2025-03-10')).toHaveClass('opacity-25');
     });
 
     it('los totales del calendario no cambian y las vacaciones van en su propia fila', async () => {

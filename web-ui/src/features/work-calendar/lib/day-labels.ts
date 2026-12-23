@@ -20,6 +20,33 @@ export const TIPO_LABELS: Record<ScheduleExceptionTipo, string> = {
  */
 export type DayKind = ScheduleExceptionTipo | 'vacaciones' | 'laborable' | 'no-laborable';
 
+/** Insignia corta de cada bolsa conocida; una bolsa desconocida no lleva insignia. */
+export const BAG_BADGES: Record<string, string> = {
+  intensiva: 'O',
+  elegir: 'A',
+  libre: 'D',
+};
+
+export function bagBadge(bagId: string): string | null {
+  return BAG_BADGES[bagId] ?? null;
+}
+
+/** Letra del tipo original de un día de vacaciones; `null` si era no laborable. */
+export function originalMark(schedule: DaySchedule): string | null {
+  switch (kindOfDay(schedule)) {
+    case 'laborable':
+      return 'L';
+    case 'intensiva':
+      return 'I';
+    case 'especial':
+      return 'E';
+    case 'festivo':
+      return 'F';
+    default:
+      return null;
+  }
+}
+
 export const KIND_LABELS: Record<DayKind, string> = {
   laborable: 'Laborable',
   'no-laborable': 'No laborable',
@@ -93,8 +120,19 @@ export function describeDay(
   date: string,
   { hours, exception }: DaySchedule,
   vacation?: VacationBag | null,
+  original?: DaySchedule,
 ): string {
-  if (vacation) return `${formatLongDate(date)}: vacaciones, ${vacation.nombre}, ${formatDayHours(0)}`;
+  if (vacation) {
+    const base = `${formatLongDate(date)}: vacaciones, ${vacation.nombre}`;
+    if (!original) return `${base}, objetivo ${formatDayHours(0)}`;
+    const tipo = original.exception
+      ? TIPO_LABELS[original.exception.tipo]
+      : original.hours === 0
+        ? 'no laborable'
+        : 'laborable';
+    const nombre = original.exception?.descripcion ? `, ${original.exception.descripcion}` : '';
+    return `${base}; original: ${tipo}${nombre}, ${formatDayHours(original.hours)}; objetivo ${formatDayHours(0)}`;
+  }
   const tipo = exception ? TIPO_LABELS[exception.tipo] : hours === 0 ? 'no laborable' : 'laborable';
   const nombre = exception?.descripcion ? `, ${exception.descripcion}` : '';
   return `${formatLongDate(date)}: ${tipo}${nombre}, ${formatDayHours(hours)}`;

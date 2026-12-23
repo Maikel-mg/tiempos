@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import type { VacationBag } from '@/config/stores';
 import { resolveDay, type DaySchedule, type ScheduleSettings } from '@/features/time-tracker/lib/schedule';
 import { toLocalDateString } from '@/features/time-tracker/lib/localDate';
-import { describeDay, kindOfDay, type DayKind } from '../lib/day-labels';
+import { bagBadge, describeDay, kindOfDay, originalMark, type DayKind } from '../lib/day-labels';
 import {
   formatCellHours,
   formatTotalHours,
@@ -38,6 +38,19 @@ export const KIND_STYLE: Record<DayKind, { cell: string; ring: string }> = {
   },
 };
 
+/** Estilo propio de cada bolsa conocida; la desconocida cae en el genérico. */
+const BAG_STYLE: Record<string, { cell: string; ring: string }> = {
+  intensiva: KIND_STYLE.vacaciones,
+  elegir: {
+    cell: 'bg-sky-500/30 text-sky-900 font-medium dark:text-sky-100',
+    ring: 'ring-sky-500',
+  },
+  libre: {
+    cell: 'bg-violet-500/30 text-violet-900 font-medium dark:text-violet-100',
+    ring: 'ring-violet-500',
+  },
+};
+
 /** Flechas: un día a los lados, una semana arriba y abajo (ADR 0003). */
 const ARROW_DAYS: Record<string, number> = {
   ArrowRight: 1,
@@ -61,17 +74,22 @@ interface YearGridProps {
 interface DayCellProps {
   day: YearDay;
   schedule: DaySchedule;
+  /** Jornada que tenía el día sin la marca de vacaciones, para la casilla. */
+  original?: DaySchedule;
   vacation?: VacationBag | null;
   highlight?: DayKind | null;
   onPickDay: (date: string) => void;
   onDayShortcut?: (date: string, key: string) => void;
 }
 
-function DayCell({ day, schedule, vacation, highlight, onPickDay, onDayShortcut }: DayCellProps) {
+function DayCell({ day, schedule, original, vacation, highlight, onPickDay, onDayShortcut }: DayCellProps) {
   const kind = kindOfDay(schedule, vacation);
-  const style = KIND_STYLE[kind];
+  const style = vacation ? (BAG_STYLE[vacation.id] ?? KIND_STYLE.vacaciones) : KIND_STYLE[kind];
   const apagado = highlight != null && highlight !== kind;
   const resaltado = highlight === kind;
+  const badge = vacation ? bagBadge(vacation.id) : null;
+  const mark = vacation && original ? originalMark(original) : null;
+  const originalHours = mark && original && original.hours > 0 ? original.hours : null;
 
   const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     const delta = ARROW_DAYS[event.key];
@@ -93,19 +111,40 @@ function DayCell({ day, schedule, vacation, highlight, onPickDay, onDayShortcut 
     <button
       type="button"
       data-date={day.date}
-      title={describeDay(day.date, schedule, vacation)}
-      aria-label={describeDay(day.date, schedule, vacation)}
+      title={describeDay(day.date, schedule, vacation, original)}
+      aria-label={describeDay(day.date, schedule, vacation, original)}
       onClick={() => onPickDay(day.date)}
       onKeyDown={moveFocus}
       className={cn(
-        'flex min-h-5 items-center justify-between gap-1 overflow-hidden rounded-sm border border-border/30 px-1 text-[10px] leading-none tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'flex min-h-5 flex-col justify-center gap-0.5 overflow-hidden rounded-sm border border-border/30 px-1 text-[10px] leading-none tabular-nums transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         style.cell,
         apagado && 'opacity-25',
         resaltado && `ring-2 ring-inset ${style.ring}`,
       )}
     >
-      <span>{day.day}</span>{' '}
-      <span className="opacity-70">{formatCellHours(schedule.hours)}</span>
+      <span className="flex w-full items-center gap-0.5">
+        <span>{day.day}</span>{' '}
+        {badge && (
+          <span data-bag-badge className="font-bold">
+            {badge}
+          </span>
+        )}
+        <span data-target-hours className="ml-auto opacity-70">
+          {formatCellHours(schedule.hours)}
+        </span>
+      </span>
+      {mark && (
+        <span className="flex w-full items-center justify-between gap-1 text-[8px] leading-none">
+          <span data-original-mark className="font-semibold opacity-80">
+            {mark}
+          </span>
+          {originalHours != null && (
+            <span data-original-hours className="text-muted-foreground line-through">
+              {formatCellHours(originalHours)}
+            </span>
+          )}
+        </span>
+      )}
     </button>
   );
 }
@@ -144,13 +183,13 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
   // y la fila de vacaciones aparte lo que se descuenta.
   const calendarSettings = useMemo(() => ({ ...settings, vacationDays: [] }), [settings]);
   const calendarSchedules = useMemo(() => {
-    const map = new Map<string, number>();
+    const map = new Map<string, DaySchedule>();
     for (const month of months) {
-      for (const day of month.days) map.set(day.date, resolveDay(day.date, calendarSettings).hours);
+      for (const day of month.days) map.set(day.date, resolveDay(day.date, calendarSettings));
     }
     return map;
   }, [months, calendarSettings]);
-  const calendarHoursOf = (date: string) => calendarSchedules.get(date) ?? 0;
+  const calendarHoursOf = (date: string) => calendarSchedules.get(date)?.hours ?? 0;
   const totals = months.map((month) => totalsOf(month.days, calendarHoursOf));
   const yearTotals = totalsOf(
     months.flatMap((month) => month.days),
@@ -199,6 +238,7 @@ export function YearGrid({ year, settings, vacations = {}, highlight = null, onP
                     key={day.date}
                     day={day}
                     schedule={schedule}
+                    original={calendarSchedules.get(day.date)}
                     vacation={vacations[day.date]}
                     highlight={highlight}
                     onPickDay={onPickDay}
