@@ -40,7 +40,7 @@ describe('ConfigGuardPanel', () => {
     expect(screen.getByRole('button', { name: /ir a settings/i })).toBeInTheDocument();
   });
 
-  it('navigates to /settings when CTA is clicked', async () => {
+  it('navigates to the DB section of /settings when CTA is clicked', async () => {
     const user = userEvent.setup();
 
     render(
@@ -51,6 +51,6 @@ describe('ConfigGuardPanel', () => {
 
     await user.click(screen.getByRole('button', { name: /ir a settings/i }));
 
-    expect(mockNavigate).toHaveBeenCalledWith('/settings');
+    expect(mockNavigate).toHaveBeenCalledWith('/settings?section=conexion');
   });
 });

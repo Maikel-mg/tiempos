@@ -30,6 +30,7 @@ import { useCommandPalette } from '@/components/CommandPaletteContext';
 import { useAvailableActions } from '@/components/CommandActionsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useTimerToggle } from '@/hooks/useTimerToggle';
+import { requestNavigation } from '@/lib/navigation-guard';
 
 const navigationActions = [
   { id: 'go-agenda', label: 'Ir a Agenda', icon: CalendarRange, url: '/', shortcut: 'Alt+A' },
@@ -49,7 +50,7 @@ export function CommandPalette() {
   const { isRunning, taskName, toggle: toggleTimer } = useTimerToggle();
 
   const handleNavigation = (url: string) => {
-    navigate(url);
+    requestNavigation(url, () => navigate(url));
     close();
   };
 

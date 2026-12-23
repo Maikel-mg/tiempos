@@ -70,7 +70,7 @@ export function ImportEntriesCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <div className="space-y-2">
+        <div id="import-process" tabIndex={-1} className="space-y-2">
           <Label>Tarea (Proceso) para todo el lote</Label>
           <ProcessSelectorButton value={proceso} onChange={setProceso} className="w-full" />
         </div>
@@ -104,6 +104,7 @@ export function ImportEntriesCard() {
 
         <div className="flex gap-2 pt-2">
           <Button
+            id="import-submit-button"
             onClick={() => void handleImport()}
             disabled={importing || !proceso || !parsed?.ok}
           >

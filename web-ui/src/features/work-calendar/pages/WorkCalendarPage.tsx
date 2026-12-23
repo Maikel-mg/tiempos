@@ -241,7 +241,10 @@ export function WorkCalendarPage() {
           <p className="text-xs text-muted-foreground">
             Las horas objetivo de cada fecha. Lo que se ve aquí es lo que usa el resto de la app.
             Las bolsas de vacaciones se configuran en{' '}
-            <Link to="/settings" className="underline underline-offset-4 hover:text-foreground">
+            <Link
+              to="/settings?section=vacaciones"
+              className="underline underline-offset-4 hover:text-foreground"
+            >
               Configuración
             </Link>
             .

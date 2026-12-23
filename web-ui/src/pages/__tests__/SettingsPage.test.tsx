@@ -1,10 +1,18 @@
 import { render, screen, fireEvent, within } from '@testing-library/react';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { toast } from 'sonner';
-import { BrowserRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { SettingsPage } from '../SettingsPage';
-import { dbConfig, wizardConfig, proposalConfig, scheduleConfig, vacationConfig } from '@/config/stores';
+import {
+  dbConfig,
+  wizardConfig,
+  proposalConfig,
+  scheduleConfig,
+  vacationConfig,
+  remindersConfig,
+} from '@/config/stores';
+import type { SettingsSectionId } from '@/features/settings/lib/settings-sections';
 
 // Mock sonner toast
 vi.mock('sonner', () => ({
@@ -31,23 +39,26 @@ const queryClient = new QueryClient({
   defaultOptions: { queries: { retry: false } },
 });
 
-const renderPage = () => {
+function LocationProbe() {
+  const location = useLocation();
+  return <div data-testid="location" data-location={location.pathname + location.search} />;
+}
+
+const renderSettings = (section: SettingsSectionId = 'preferencias') => {
   return render(
     <QueryClientProvider client={queryClient}>
-      <BrowserRouter>
+      <MemoryRouter initialEntries={[`/settings?section=${section}`]}>
         <SettingsPage />
-      </BrowserRouter>
+        <LocationProbe />
+      </MemoryRouter>
     </QueryClientProvider>
   );
 };
 
-// Scopes queries to a section's card so its Guardar/Restablecer buttons can be
-// targeted unambiguously (the page has several of each).
-const getSection = (heading: RegExp) => {
-  const headingEl = screen.getByText(heading);
-  const card = headingEl.closest('.rounded-xl');
-  if (!card) throw new Error(`Card not found for heading ${heading}`);
-  return within(card as HTMLElement);
+// Scopes queries to the active section panel; its accessible name is the section title.
+const getSection = (name: RegExp) => {
+  const region = screen.getByRole('region', { name });
+  return within(region);
 };
 
 // Helpers to get specific inputs by id
@@ -60,7 +71,10 @@ const getWizardTipoHoraInput = () => document.getElementById('wizard-tipoHora') 
 const getWizardFaseInput = () => document.getElementById('wizard-fase') as HTMLInputElement;
 
 describe('SettingsPage - DB Connection Section', () => {
+  const renderPage = () => renderSettings('conexion');
+
   beforeEach(() => {
+    localStorage.clear();
     dbConfig.reset();
     wizardConfig.reset();
     proposalConfig.reset();
@@ -171,7 +185,7 @@ describe('SettingsPage - DB Connection Section', () => {
     it('should toggle to text type when eye button is clicked', () => {
       renderPage();
 
-      const toggleButton = screen.getByRole('button', { name: '' }); // eye icon button
+      const toggleButton = screen.getByRole('button', { name: /mostrar contraseña/i });
       fireEvent.click(toggleButton);
 
       expect(getPasswordInput().type).toBe('text');
@@ -226,7 +240,10 @@ describe('SettingsPage - DB Connection Section', () => {
 });
 
 describe('SettingsPage - Wizard Config Section', () => {
+  const renderPage = () => renderSettings('preferencias');
+
   beforeEach(() => {
+    localStorage.clear();
     dbConfig.reset();
     wizardConfig.reset();
     proposalConfig.reset();
@@ -236,7 +253,9 @@ describe('SettingsPage - Wizard Config Section', () => {
   describe('Test 1: Renders wizard section with fields', () => {
     it('should render section heading "Preferencias de Importación"', () => {
       renderPage();
-      expect(screen.getByText(/preferencias de importación/i)).toBeDefined();
+      expect(
+        getSection(/preferencias de importación/i).getByText(/preferencias de importación/i),
+      ).toBeDefined();
     });
 
     it('should render wizard usuario input', () => {
@@ -332,7 +351,10 @@ describe('SettingsPage - Wizard Config Section', () => {
 });
 
 describe('SettingsPage - Proposal Config Section', () => {
+  const renderPage = () => renderSettings('propuestas');
+
   beforeEach(() => {
+    localStorage.clear();
     dbConfig.reset();
     wizardConfig.reset();
     proposalConfig.reset();
@@ -344,12 +366,16 @@ describe('SettingsPage - Proposal Config Section', () => {
   describe('Renders proposal section', () => {
     it('should render "Detección de Propuestas" heading', () => {
       renderPage();
-      expect(screen.getByText(/detección de propuestas/i)).toBeDefined();
+      expect(
+        getSection(/detección de propuestas/i).getByText(/detección de propuestas/i),
+      ).toBeDefined();
     });
 
     it('should render "Umbral de horas para propuestas" label', () => {
       renderPage();
-      expect(screen.getByText(/umbral de horas para propuestas/i)).toBeDefined();
+      expect(
+        getSection(/detección de propuestas/i).getByText(/umbral de horas para propuestas/i),
+      ).toBeDefined();
     });
   });
 
@@ -443,7 +469,10 @@ describe('SettingsPage - Proposal Config Section', () => {
 });
 
 describe('SettingsPage - Horario Laboral Section', () => {
+  const renderPage = () => renderSettings('horario');
+
   beforeEach(() => {
+    localStorage.clear();
     dbConfig.reset();
     wizardConfig.reset();
     proposalConfig.reset();
@@ -482,12 +511,16 @@ describe('SettingsPage - Horario Laboral Section', () => {
 });
 
 describe('SettingsPage - Vacaciones', () => {
+  const renderPage = () => renderSettings('vacaciones');
+
   beforeEach(() => {
+    localStorage.clear();
     dbConfig.reset();
     wizardConfig.reset();
     proposalConfig.reset();
     scheduleConfig.reset();
     vacationConfig.reset();
+    remindersConfig.reset();
     vi.clearAllMocks();
     // El año visible es el actual; congelarlo deja el test independiente del calendario.
     vi.setSystemTime(new Date('2026-02-10T10:00:00'));

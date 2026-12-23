@@ -4,6 +4,7 @@ import { useCommandPalette } from '@/components/CommandPaletteContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useTimerToggle } from '@/hooks/useTimerToggle';
 import { isEditableElement } from '@/lib/keyboard-utils';
+import { requestNavigation } from '@/lib/navigation-guard';
 import {
   SHORTCUT_PRIORITY,
   altKey,
@@ -69,7 +70,7 @@ export function useGlobalShortcuts() {
           priority: SHORTCUT_PRIORITY.global,
           when: () => !isEditableElement(document.activeElement),
           match: altKey(key),
-          run: () => navigate(url),
+          run: () => requestNavigation(url, () => navigate(url)),
         })
       ),
     ];

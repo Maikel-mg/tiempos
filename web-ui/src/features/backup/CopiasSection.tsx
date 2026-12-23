@@ -92,19 +92,23 @@ function CopiasSection() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <p className="text-sm text-muted-foreground">
+        <p id="backup-last" tabIndex={-1} className="text-sm text-muted-foreground">
           {last
             ? <>Última copia: {new Date(last.at).toLocaleString()} · {last.file} ({formatKb(last.bytes)})</>
             : 'Sin copias todavía: se hará la primera al arrancar la app con el backend encendido.'}
         </p>
 
         <div className="flex flex-wrap items-center gap-2">
-          <Button onClick={copiarAhora} disabled={busy}>
+          <Button id="backup-now-button" onClick={copiarAhora} disabled={busy}>
             <Download className="w-4 h-4 mr-1" />
             {busy ? 'Copiando…' : 'Copia ahora'}
           </Button>
 
-          <Button variant="outline" onClick={() => fileInput.current?.click()}>
+          <Button
+            id="backup-restore-button"
+            variant="outline"
+            onClick={() => fileInput.current?.click()}
+          >
             <Upload className="w-4 h-4 mr-1" />
             Restaurar copia
           </Button>

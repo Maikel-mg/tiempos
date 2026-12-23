@@ -73,7 +73,11 @@ export function VacationsCard() {
         </CardTitle>
         <CardDescription>
           Los días que tienes cada año y la tarea donde se imputan. Los días se marcan en el{' '}
-          <Link to="/calendario-laboral" className="underline underline-offset-4 hover:text-foreground">
+          <Link
+            id="vacation-calendar-link"
+            to="/calendario-laboral"
+            className="underline underline-offset-4 hover:text-foreground"
+          >
             Calendario laboral
           </Link>
           .
@@ -120,7 +124,11 @@ export function VacationsCard() {
             const listaId = `vacation-days-${bag.id}-${year}`;
             const etiqueta = `${abierta ? 'Ocultar' : 'Ver'} días${abierta ? '' : ` (${dias.length})`} · ${bag.nombre}`;
             return (
-            <li key={bag.id} className="space-y-2 rounded-md border border-border/60 p-3">
+            <li
+              key={bag.id}
+              id={`vacation-bag-${bag.id}`}
+              className="space-y-2 rounded-md border border-border/60 p-3"
+            >
               <p className="text-xs font-medium">{bag.nombre}</p>
               <div className="flex items-center gap-1.5">
                 <Input

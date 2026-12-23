@@ -436,7 +436,10 @@ describe('WorkCalendarPage', () => {
       renderPage();
 
       expect(screen.queryByRole('spinbutton', { name: /días de/i })).not.toBeInTheDocument();
-      expect(screen.getByRole('link', { name: /configuración/i })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /configuración/i })).toHaveAttribute(
+        'href',
+        '/settings?section=vacaciones',
+      );
     });
   });
 

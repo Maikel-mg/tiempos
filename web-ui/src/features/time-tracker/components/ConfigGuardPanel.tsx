@@ -22,7 +22,7 @@ export function ConfigGuardPanel() {
           <Button
             variant="outline"
             size="sm"
-            onClick={() => navigate('/settings')}
+            onClick={() => navigate('/settings?section=conexion')}
             className="gap-2"
           >
             <Settings className="w-4 h-4" />
