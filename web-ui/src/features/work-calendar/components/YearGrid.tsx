@@ -137,8 +137,8 @@ function DayCell({ day, schedule, original, vacation, highlight, onPickDay, onDa
           )}
           <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-background/90 px-1 py-0.5 font-bold leading-none text-foreground ring-1 ring-inset ${style.ring}`}>
             {badge && <span data-bag-badge>{badge}</span>}
-            <span data-target-hours className="font-medium">
-              {formatCellHours(schedule.hours)}
+            <span data-bag-hours className="font-medium">
+              {formatCellHours(vacation.horasPorDia)}
             </span>
           </span>
         </span>
