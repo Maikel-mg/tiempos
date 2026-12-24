@@ -1,4 +1,4 @@
-import { createContext, useContext, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { wizardConfig } from '@/config/stores';
 import { useTimeEntries } from '@/features/time-tracker/hooks/useTimeEntries';
 import { useProposals } from '@/features/time-tracker/hooks/useProposals';
@@ -30,7 +30,10 @@ export function ProposalsProvider({ children }: { children: ReactNode }) {
     [proposals, setProposalModalOpen],
   );
 
-  const wizard = wizardConfig.get();
+  const [wizard, setWizard] = useState(() => wizardConfig.get());
+
+  // El modal vive fuera de Configuración: si allí cambia el asistente, se refresca.
+  useEffect(() => wizardConfig.subscribe(setWizard), []);
 
   return (
     <ProposalsContext.Provider value={value}>

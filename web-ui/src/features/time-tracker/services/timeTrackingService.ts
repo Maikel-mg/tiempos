@@ -4,7 +4,7 @@ import { buildSplitHalves, planSplit } from '../lib/splitEntry';
 import type { SplitDescriptions } from '../lib/splitEntry';
 import type { ImportedEntryInput } from '../lib/parseImportEntries';
 import type { TimeEntry, TimerState, Proceso } from '../types';
-import { notifyEntriesChanged } from './entriesSignal';
+import { notifyEntriesChanged } from './entries-signal';
 
 function formatTimeHHMM(date: Date): string {
   return date.toTimeString().slice(0, 5); // HH:MM
@@ -70,7 +70,7 @@ export class TimeTrackingService {
     };
 
     await this.storage.saveEntry(entry);
-    notifyEntriesChanged();
+    notifyEntriesChanged(this);
     return entry;
   }
 
@@ -96,7 +96,7 @@ export class TimeTrackingService {
     }
 
     await this.storage.updateEntry(updated);
-    notifyEntriesChanged();
+    notifyEntriesChanged(this);
     return updated;
   }
 
@@ -105,7 +105,19 @@ export class TimeTrackingService {
    */
   async deleteEntry(id: string): Promise<void> {
     await this.storage.deleteEntry(id);
-    notifyEntriesChanged();
+    notifyEntriesChanged(this);
+  }
+
+  /** Marca Registros como sincronizados con SQL Server y avisa del cambio. */
+  async markSynced(ids: string[], syncedAt: string): Promise<void> {
+    await this.storage.markAsSynced(ids, syncedAt);
+    notifyEntriesChanged(this);
+  }
+
+  /** Devuelve Registros a pendientes de sincronizar y avisa del cambio. */
+  async markUnsynced(ids: string[]): Promise<void> {
+    await this.storage.markAsUnsynced(ids);
+    notifyEntriesChanged(this);
   }
 
   /**
@@ -137,7 +149,7 @@ export class TimeTrackingService {
     });
 
     await this.storage.saveEntries([first, second]);
-    notifyEntriesChanged();
+    notifyEntriesChanged(this);
 
     return { ok: true, first, second };
   }
@@ -174,7 +186,7 @@ export class TimeTrackingService {
     const persistedFirst: TimeEntry = { ...first, id: uuidv4() };
 
     await this.storage.saveEntry(persistedFirst);
-    notifyEntriesChanged();
+    notifyEntriesChanged(this);
 
     return {
       ok: true,
@@ -223,7 +235,7 @@ export class TimeTrackingService {
     }
 
     await this.storage.saveEntries(entries);
-    if (entries.length > 0) notifyEntriesChanged();
+    if (entries.length > 0) notifyEntriesChanged(this);
     return { imported: entries.length, skipped: inputs.length - entries.length };
   }
 

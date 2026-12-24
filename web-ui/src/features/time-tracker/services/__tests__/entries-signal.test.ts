@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { TimeTrackingService } from '../timeTrackingService';
-import { subscribeEntriesChanged } from '../entriesSignal';
+import { subscribeEntriesChanged } from '../entries-signal';
 import type { StorageStrategy } from '@/lib/storage/StorageStrategy';
 
 function createMockStorage(): StorageStrategy {
@@ -73,6 +73,13 @@ describe('señal de cambios de Registros', () => {
       { proceso: 1, nombre: 'Tarea' },
     );
     expect(listener).toHaveBeenCalledTimes(5);
+    expect(listener).toHaveBeenLastCalledWith(service);
+
+    await service.markSynced(['e1'], '2026-06-10T12:00:00Z');
+    expect(listener).toHaveBeenCalledTimes(6);
+
+    await service.markUnsynced(['e1']);
+    expect(listener).toHaveBeenCalledTimes(7);
   });
 
   it('deja de notificar al desuscribirse', async () => {

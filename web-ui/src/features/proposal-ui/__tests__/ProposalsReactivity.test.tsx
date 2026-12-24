@@ -1,6 +1,7 @@
 import 'fake-indexeddb/auto';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import { render, screen, waitFor, act } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { ProposalsProvider, useProposalsContext } from '../ProposalsProvider';
 import { useTimeEntries } from '@/features/time-tracker/hooks/useTimeEntries';
@@ -21,11 +22,25 @@ function deleteDB(): Promise<void> {
 
 function Status() {
   const { proposals } = useProposalsContext();
-  const { entries } = useTimeEntries();
+  const { entries, createEntry } = useTimeEntries();
   return (
     <>
       <div data-testid="proposal-count">{proposals.length}</div>
       <div data-testid="entry-count">{entries.length}</div>
+      <button
+        onClick={() =>
+          createEntry({
+            taskId: 100,
+            taskName: GENERIC_TASK,
+            date: currentMonthDate(5),
+            startTime: '09:00',
+            endTime: '12:00',
+            description: DESCRIPTION,
+          })
+        }
+      >
+        Crear Registro
+      </button>
     </>
   );
 }
@@ -110,6 +125,17 @@ describe('Propuestas globales reactivas a los Registros locales', () => {
     });
     await waitFor(() => {
       expect(screen.getByTestId('proposal-count')).toHaveTextContent('0');
+    });
+  });
+
+  it('una escritura propia no se recarga ni duplica', async () => {
+    const user = userEvent.setup();
+    renderProviders();
+
+    await user.click(screen.getByRole('button', { name: 'Crear Registro' }));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('entry-count')).toHaveTextContent('1');
     });
   });
 

@@ -12,6 +12,12 @@ export interface UseProposalsParams {
   updateEntry: (id: string, data: Partial<TimeEntry>) => Promise<TimeEntry | null>;
 }
 
+const DEFAULT_THRESHOLD_HOURS = 8;
+
+function thresholdOf(config: { thresholdHours?: number } | null): number {
+  return config?.thresholdHours ?? DEFAULT_THRESHOLD_HOURS;
+}
+
 /**
  * Propuestas de tarea: estado del modal, propuestas extraídas de las entradas del
  * mes en curso y acción de aceptar (reasignar las entradas no sincronizadas).
@@ -21,16 +27,11 @@ export interface UseProposalsParams {
  */
 export function useProposals({ entries, updateEntry }: UseProposalsParams) {
   const [proposalModalOpen, setProposalModalOpen] = useState(false);
-  const [threshold, setThreshold] = useState(
-    () => proposalConfig.get()?.thresholdHours ?? 8,
-  );
+  const [threshold, setThreshold] = useState(() => thresholdOf(proposalConfig.get()));
 
   // El umbral se puede cambiar en Configuración sin salir de la pantalla actual.
   useEffect(
-    () =>
-      proposalConfig.subscribe((config) => {
-        setThreshold(config.thresholdHours ?? 8);
-      }),
+    () => proposalConfig.subscribe((config) => setThreshold(thresholdOf(config))),
     [],
   );
 
