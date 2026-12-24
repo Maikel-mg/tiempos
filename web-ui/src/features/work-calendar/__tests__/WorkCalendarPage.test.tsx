@@ -399,10 +399,10 @@ describe('WorkCalendarPage', () => {
       expect(elegirCell.className).not.toBe(libreCell.className);
 
       // 2025-08-20 está en jornada intensiva (7 h): un solo badge con la letra de
-      // la bolsa y las horas originales del día tachadas.
+      // la bolsa y las horas originales del día.
       expect(intensivaCell.querySelector('[data-original-mark]')).toBeNull();
       expect(intensivaCell.querySelector('[data-original-hours]')).toHaveTextContent('7');
-      expect(intensivaCell.querySelector('[data-original-hours]')).toHaveClass('line-through');
+      expect(intensivaCell.querySelector('[data-original-hours]')).not.toHaveClass('line-through');
       expect(intensivaCell.querySelector('[data-original-hours]')?.parentElement).toBe(
         intensivaCell.querySelector('[data-bag-badge]')?.parentElement,
       );
