@@ -59,6 +59,9 @@ const cell = (date: string) => {
   return element as HTMLElement;
 };
 
+/** Texto visible de la casilla, normalizado a espacios simples. */
+const cellText = (date: string) => cell(date).textContent?.replace(/\s+/g, ' ').trim() ?? '';
+
 describe('WorkCalendarPage', () => {
   beforeEach(() => {
     // Congela solo Date: el reloj del sistema fija el año por defecto y "hoy".
@@ -367,12 +370,10 @@ describe('WorkCalendarPage', () => {
       // El día deja de repartir horas y la casilla lo dice.
       expect(getDailyTarget('2025-08-20')).toBe(0);
       expect(cell('2025-08-20').getAttribute('aria-label')).toContain('vacaciones');
-      expect(cell('2025-08-20').textContent).toContain('20');
-      expect(cell('2025-08-20').querySelector('[data-original-hours]')).toHaveTextContent('7');
-      expect(cell('2025-08-20').querySelector('[data-original-mark]')).toBeNull();
+      expect(cellText('2025-08-20')).toBe('20 O7');
     });
 
-    it('cada bolsa se distingue con insignia, color y jornada original visible', () => {
+    it('cada bolsa se distingue con su insignia y muestra las horas originales', () => {
       vacationConfig.set({
         target: TAREA,
         years: {
@@ -388,53 +389,45 @@ describe('WorkCalendarPage', () => {
       });
       renderPage();
 
-      const intensivaCell = cell('2025-08-20');
-      const elegirCell = cell('2025-08-21');
-      const libreCell = cell('2025-08-22');
+      // 2025-08-20..22 están en jornada intensiva (7 h): un solo badge con la letra
+      // de la bolsa y las horas originales del día, sin `0 h` visible.
+      expect(cellText('2025-08-20')).toBe('20 O7');
+      expect(cellText('2025-08-21')).toBe('21 A7');
+      expect(cellText('2025-08-22')).toBe('22 D7');
 
-      expect(intensivaCell.querySelector('[data-bag-badge]')).toHaveTextContent('O');
-      expect(elegirCell.querySelector('[data-bag-badge]')).toHaveTextContent('A');
-      expect(libreCell.querySelector('[data-bag-badge]')).toHaveTextContent('D');
-      expect(intensivaCell.className).not.toBe(elegirCell.className);
-      expect(elegirCell.className).not.toBe(libreCell.className);
-
-      // 2025-08-20 está en jornada intensiva (7 h): un solo badge con la letra de
-      // la bolsa y las horas originales del día.
-      expect(intensivaCell.querySelector('[data-original-mark]')).toBeNull();
-      expect(intensivaCell.querySelector('[data-original-hours]')).toHaveTextContent('7');
-      expect(intensivaCell.querySelector('[data-original-hours]')).not.toHaveClass('line-through');
-      expect(intensivaCell.querySelector('[data-original-hours]')?.parentElement).toBe(
-        intensivaCell.querySelector('[data-bag-badge]')?.parentElement,
-      );
-
-      const aria = intensivaCell.getAttribute('aria-label') ?? '';
+      const aria = cell('2025-08-20').getAttribute('aria-label') ?? '';
       expect(aria).toMatch(/vacaciones/i);
       expect(aria).toMatch(/Jornada intensiva \(obligatorios\)/i);
       expect(aria).toMatch(/jornada intensiva/i);
       expect(aria).toMatch(/7 h/i);
       expect(aria).toMatch(/0 h/i);
-      expect(intensivaCell.getAttribute('title')).toContain('Jornada intensiva (obligatorios)');
+      expect(cell('2025-08-20').getAttribute('title')).toContain('Jornada intensiva (obligatorios)');
     });
 
-    it('una bolsa desconocida usa el estilo genérico de vacaciones', () => {
-      const otra = { id: 'otra', nombre: 'Otra bolsa', dias: 1, horasPorDia: 8 };
+    it('una bolsa desconocida no lleva letra y no pinta un badge vacío en día sin jornada', () => {
+      const otra = { id: 'otra', nombre: 'Otra bolsa', dias: 2, horasPorDia: 8 };
       vacationConfig.set({
         target: TAREA,
         years: {
           '2025': {
             bags: [...DEFAULT_BAGS, otra],
-            days: { '2025-08-20': { bagId: 'otra' } },
+            days: {
+              '2025-08-20': { bagId: 'otra' },
+              '2025-08-23': { bagId: 'otra' },
+            },
           },
         },
       });
       renderPage();
 
-      const otraCell = cell('2025-08-20');
-      expect(otraCell.querySelector('[data-bag-badge]')).toBeNull();
-      expect(otraCell).toHaveClass('bg-emerald-500/30');
+      // Laborable de origen: solo las horas originales, sin letra de bolsa.
+      expect(cellText('2025-08-20')).toBe('20 7');
+      expect(cell('2025-08-20').getAttribute('aria-label')).toContain('Otra bolsa');
+      // Sábado sin jornada: ni letra ni horas ni badge.
+      expect(cellText('2025-08-23')).toBe('23');
     });
 
-    it('un festivo de origen conserva la marca F pero no horas originales', () => {
+    it('un festivo de origen no añade horas originales al badge', () => {
       scheduleConfig.set({ exceptions: [intensiva, asuncion] });
       vacationConfig.set({
         target: TAREA,
@@ -447,10 +440,10 @@ describe('WorkCalendarPage', () => {
       });
       renderPage();
 
-      const festivoCell = cell('2025-08-15');
-      expect(festivoCell.querySelector('[data-original-mark]')).toBeNull();
-      expect(festivoCell.querySelector('[data-original-hours]')).toBeNull();
-      expect(festivoCell.querySelector('[data-bag-badge]')).toHaveTextContent('A');
+      expect(cellText('2025-08-15')).toBe('15 A');
+      expect(cell('2025-08-15').getAttribute('aria-label')).toMatch(
+        /vacaciones.*A elegir.*festivo.*Asunción de la Virgen.*0 h/i,
+      );
     });
 
     it('un día laborable normal muestra sus horas originales junto a la bolsa', () => {
@@ -465,17 +458,13 @@ describe('WorkCalendarPage', () => {
       });
       renderPage();
 
-      const lunes = cell('2025-03-10');
-      expect(lunes.querySelector('[data-original-mark]')).toBeNull();
-      expect(lunes.querySelector('[data-original-hours]')).toHaveTextContent('8:15');
-      expect(lunes.querySelector('[data-bag-badge]')).toHaveTextContent('D');
-      expect(lunes.querySelector('[data-original-hours]')?.parentElement).toBe(
-        lunes.querySelector('[data-bag-badge]')?.parentElement,
+      expect(cellText('2025-03-10')).toBe('10 D8:15');
+      expect(cell('2025-03-10').getAttribute('aria-label')).toMatch(
+        /vacaciones.*laborable.*8:15 h.*0 h/i,
       );
-      expect(lunes.getAttribute('aria-label')).toMatch(/vacaciones.*laborable.*8:15 h.*0 h/i);
     });
 
-    it('un fin de semana de vacaciones no añade marca ni horas originales', () => {
+    it('un fin de semana de vacaciones no añade horas originales al badge', () => {
       vacationConfig.set({
         target: TAREA,
         years: {
@@ -487,10 +476,10 @@ describe('WorkCalendarPage', () => {
       });
       renderPage();
 
-      const sabado = cell('2025-08-23');
-      expect(sabado.querySelector('[data-original-mark]')).toBeNull();
-      expect(sabado.querySelector('[data-original-hours]')).toBeNull();
-      expect(sabado.querySelector('[data-bag-badge]')).toHaveTextContent('O');
+      expect(cellText('2025-08-23')).toBe('23 O');
+      expect(cell('2025-08-23').getAttribute('aria-label')).toMatch(
+        /vacaciones.*Jornada intensiva \(obligatorios\).*no laborable.*0 h/i,
+      );
     });
 
     it('la leyenda conserva una sola entrada de Vacaciones y resalta todas las bolsas', async () => {

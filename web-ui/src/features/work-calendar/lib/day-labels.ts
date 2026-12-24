@@ -20,17 +20,6 @@ export const TIPO_LABELS: Record<ScheduleExceptionTipo, string> = {
  */
 export type DayKind = ScheduleExceptionTipo | 'vacaciones' | 'laborable' | 'no-laborable';
 
-/** Insignia corta de cada bolsa conocida; una bolsa desconocida no lleva insignia. */
-export const BAG_BADGES: Record<string, string> = {
-  intensiva: 'O',
-  elegir: 'A',
-  libre: 'D',
-};
-
-export function bagBadge(bagId: string): string | null {
-  return BAG_BADGES[bagId] ?? null;
-}
-
 export const KIND_LABELS: Record<DayKind, string> = {
   laborable: 'Laborable',
   'no-laborable': 'No laborable',
@@ -95,31 +84,36 @@ export function formatLongDateRange(start: string, end: string): string {
   return `del ${formatLongDate(start)} al ${formatLongDate(end)}`;
 }
 
+/** Tipo, nombre de la excepción y horas de una jornada, en formato de etiqueta. */
+function describeSchedule({ hours, exception }: DaySchedule): string {
+  const tipo = exception ? TIPO_LABELS[exception.tipo] : hours === 0 ? 'no laborable' : 'laborable';
+  const nombre = exception?.descripcion ? `, ${exception.descripcion}` : '';
+  return `${tipo}${nombre}, ${formatDayHours(hours)}`;
+}
+
 /**
  * Etiqueta accesible del día: fecha, tipo, nombre de la excepción y horas, en
  * ese orden, para que un lector de pantalla no tenga que deducirlo del color.
- * Un día de vacaciones se anuncia como tal, con su bolsa, y sin horas.
+ * Un día de vacaciones se anuncia como tal, con su bolsa, su jornada original y
+ * el objetivo 0 h.
  */
+export function describeDay(date: string, schedule: DaySchedule, vacation?: null): string;
 export function describeDay(
   date: string,
-  { hours, exception }: DaySchedule,
+  schedule: DaySchedule,
+  vacation: VacationBag,
+  original: DaySchedule,
+): string;
+export function describeDay(
+  date: string,
+  schedule: DaySchedule,
   vacation?: VacationBag | null,
   original?: DaySchedule,
 ): string {
   if (vacation) {
-    const base = `${formatLongDate(date)}: vacaciones, ${vacation.nombre}`;
-    if (!original) return `${base}, objetivo ${formatDayHours(0)}`;
-    const tipo = original.exception
-      ? TIPO_LABELS[original.exception.tipo]
-      : original.hours === 0
-        ? 'no laborable'
-        : 'laborable';
-    const nombre = original.exception?.descripcion ? `, ${original.exception.descripcion}` : '';
-    return `${base}; original: ${tipo}${nombre}, ${formatDayHours(original.hours)}; objetivo ${formatDayHours(0)}`;
+    return `${formatLongDate(date)}: vacaciones, ${vacation.nombre}; original: ${describeSchedule(original!)}; objetivo ${formatDayHours(0)}`;
   }
-  const tipo = exception ? TIPO_LABELS[exception.tipo] : hours === 0 ? 'no laborable' : 'laborable';
-  const nombre = exception?.descripcion ? `, ${exception.descripcion}` : '';
-  return `${formatLongDate(date)}: ${tipo}${nombre}, ${formatDayHours(hours)}`;
+  return `${formatLongDate(date)}: ${describeSchedule(schedule)}`;
 }
 
 /** Nombre de la excepción que fija el día: su descripción o, si no la tiene, su tipo. */

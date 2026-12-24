@@ -13,7 +13,8 @@ import { ShortcutsDialog, type ShortcutGroup } from '@/components/shared/Shortcu
 import { DayDialog } from '../components/DayDialog';
 import { PasteCsvDialog } from '../components/PasteCsvDialog';
 import { RangeDialog } from '../components/RangeDialog';
-import { KIND_STYLE, YearGrid } from '../components/YearGrid';
+import { KIND_STYLE } from '../components/DayCell';
+import { YearGrid } from '../components/YearGrid';
 import {
   especialException,
   festivoException,
