@@ -18,6 +18,8 @@ export interface TaskProposalModalProps {
   proposals: TaskProposal[];
   onAccept: (proposal: TaskProposal, processId: string) => void;
   config: ProcessConfig;
+  /** Mientras cargan los Registros no se muestra el estado vacío. */
+  loading?: boolean;
 }
 
 interface RowState {
@@ -35,6 +37,7 @@ export function TaskProposalModal({
   proposals,
   onAccept,
   config,
+  loading = false,
 }: TaskProposalModalProps) {
   const [rowsState, setRowsState] = useState<Record<string, RowState>>({});
   const [selectorOpen, setSelectorOpen] = useState(false);
@@ -101,7 +104,9 @@ export function TaskProposalModal({
         </DialogHeader>
 
         <div className="py-6">
-          {proposals.length === 0 ? (
+          {loading ? (
+            <p className="text-center text-muted-foreground py-12 text-lg">Cargando propuestas…</p>
+          ) : proposals.length === 0 ? (
             <p className="text-center text-muted-foreground py-12 text-lg">No hay propuestas pendientes</p>
           ) : (
             <div className="space-y-4">

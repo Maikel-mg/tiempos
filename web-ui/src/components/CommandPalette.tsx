@@ -15,6 +15,7 @@ import {
   LayoutGrid,
   Sun,
   Moon,
+  Lightbulb,
 } from 'lucide-react';
 import {
   CommandDialog,
@@ -31,6 +32,7 @@ import { useAvailableActions } from '@/components/CommandActionsContext';
 import { useTheme } from '@/hooks/useTheme';
 import { useTimerToggle } from '@/hooks/useTimerToggle';
 import { requestNavigation } from '@/lib/navigation-guard';
+import { useProposalsContext } from '@/features/proposal-ui/ProposalsProvider';
 
 const navigationActions = [
   { id: 'go-agenda', label: 'Ir a Agenda', icon: CalendarRange, url: '/', shortcut: 'Alt+A' },
@@ -48,6 +50,7 @@ export function CommandPalette() {
   const contextActions = useAvailableActions();
   const { theme, toggle: toggleTheme } = useTheme();
   const { isRunning, taskName, toggle: toggleTimer } = useTimerToggle();
+  const { openProposals } = useProposalsContext();
 
   const handleNavigation = (url: string) => {
     requestNavigation(url, () => navigate(url));
@@ -83,6 +86,19 @@ export function CommandPalette() {
             <CommandSeparator />
           </>
         )}
+
+        {/* Global proposals action */}
+        <CommandGroup heading="Propuestas">
+          <CommandItem
+            value="abrir propuestas tareas"
+            onSelect={() => handleContextAction(openProposals)}
+          >
+            <Lightbulb className="mr-2 h-4 w-4" />
+            <span>Abrir propuestas</span>
+          </CommandItem>
+        </CommandGroup>
+
+        <CommandSeparator />
 
         {/* Global timer action */}
         <CommandGroup heading="Timer">

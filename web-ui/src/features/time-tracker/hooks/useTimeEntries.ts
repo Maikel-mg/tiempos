@@ -1,11 +1,9 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { TimeTrackingService, type SplitEntryOutcome } from '../services/timeTrackingService';
+import { subscribeEntriesChanged } from '../services/entries-signal';
 import type { SplitDescriptions } from '../lib/splitEntry';
 import { indexedDBStorage } from '@/lib/storage/IndexedDBStorage';
 import type { TimeEntry } from '../types';
-
-// Instancia del servicio
-const service = new TimeTrackingService(indexedDBStorage);
 
 /**
  * Hook para manejar CRUD de registros de tiempo.
@@ -14,23 +12,44 @@ export function useTimeEntries() {
   const [entries, setEntries] = useState<TimeEntry[]>([]);
   const [loading, setLoading] = useState(true);
 
-  // Cargar todos los registros al montar
-  const loadEntries = useCallback(async () => {
-    setLoading(true);
+  // Cada hook tiene su propio servicio para distinguir sus escrituras de las ajenas.
+  const serviceRef = useRef<TimeTrackingService | null>(null);
+  if (!serviceRef.current) serviceRef.current = new TimeTrackingService(indexedDBStorage);
+  const service = serviceRef.current;
+
+  // Lectura silenciosa (sin spinner) para refrescos en segundo plano.
+  const refreshEntries = useCallback(async () => {
     try {
       const data = await service.getEntries();
       // Ordenar por fecha descendente
       setEntries(data.sort((a, b) => b.date.localeCompare(a.date)));
     } catch (error) {
       console.error('Error loading entries:', error);
+    }
+  }, [service]);
+
+  const loadEntries = useCallback(async () => {
+    setLoading(true);
+    try {
+      await refreshEntries();
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [refreshEntries]);
 
   useEffect(() => {
     loadEntries();
   }, [loadEntries]);
+
+  // Los cambios hechos por otra pantalla o servicio refrescan esta lista.
+  // Las escrituras propias ya actualizan el estado de forma optimista.
+  useEffect(
+    () =>
+      subscribeEntriesChanged((source) => {
+        if (source !== service) void refreshEntries();
+      }),
+    [service, refreshEntries],
+  );
 
   /**
    * Crea un nuevo registro de tiempo.
@@ -48,7 +67,7 @@ export function useTimeEntries() {
     const entry = await service.createEntry(data);
     setEntries((prev) => [entry, ...prev]);
     return entry;
-  }, []);
+  }, [service]);
 
   /**
    * Actualiza un registro existente.
@@ -62,7 +81,7 @@ export function useTimeEntries() {
       setEntries((prev) => prev.map((e) => (e.id === id ? updated : e)));
     }
     return updated;
-  }, []);
+  }, [service]);
 
   /**
    * Elimina un registro.
@@ -70,7 +89,7 @@ export function useTimeEntries() {
   const deleteEntry = useCallback(async (id: string): Promise<void> => {
     await service.deleteEntry(id);
     setEntries((prev) => prev.filter((e) => e.id !== id));
-  }, []);
+  }, [service]);
 
   /**
    * Divide un Registro en dos mitades.
@@ -96,7 +115,7 @@ export function useTimeEntries() {
       }
       return outcome;
     },
-    []
+    [service]
   );
 
   /**
@@ -110,7 +129,7 @@ export function useTimeEntries() {
       }
       return outcome;
     },
-    []
+    [service]
   );
 
   /**
@@ -118,22 +137,22 @@ export function useTimeEntries() {
    */
   const markSynced = useCallback(async (ids: string[]): Promise<void> => {
     const syncedAt = new Date().toISOString();
-    await indexedDBStorage.markAsSynced(ids, syncedAt);
+    await service.markSynced(ids, syncedAt);
     setEntries((prev) =>
       prev.map((e) => (ids.includes(e.id) ? { ...e, synced: true, syncedAt } : e))
     );
-  }, []);
+  }, [service]);
 
   /**
    * Vuelve a dejar Registros como pendientes: deshace una sincronización.
    * No toca la base de datos: la imputación sigue allí y hay que borrarla aparte.
    */
   const markUnsynced = useCallback(async (ids: string[]): Promise<void> => {
-    await indexedDBStorage.markAsUnsynced(ids);
+    await service.markUnsynced(ids);
     setEntries((prev) =>
       prev.map((e) => (ids.includes(e.id) ? { ...e, synced: false, syncedAt: undefined } : e))
     );
-  }, []);
+  }, [service]);
 
   /**
    * Obtiene entradas filtradas por rango de fechas.
@@ -143,7 +162,7 @@ export function useTimeEntries() {
     endDate: string
   ): Promise<TimeEntry[]> => {
     return service.getEntries(startDate, endDate);
-  }, []);
+  }, [service]);
 
   return {
     entries,

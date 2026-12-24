@@ -3,6 +3,9 @@ import type { TaskProposal } from './task-proposal';
 import { isGenericTask, parseGenericTask } from './generic-task';
 import { normalizeForMatch } from '@/lib/normalize';
 
+/** Umbral por defecto para proponer una Tarea (horas del grupo). */
+export const DEFAULT_PROPOSAL_THRESHOLD_HOURS = 8;
+
 /**
  * Extrae Propuestas de Tarea desde entradas locales del time-tracker.
  *
@@ -16,7 +19,7 @@ import { normalizeForMatch } from '@/lib/normalize';
  */
 export function extractProposalsFromLocal(
   entries: TimeEntry[],
-  thresholdHours: number = 8
+  thresholdHours: number = DEFAULT_PROPOSAL_THRESHOLD_HOURS
 ): TaskProposal[] {
   // Solo entradas contra Procesos Genéricos
   const genericEntries = entries.filter(e => isGenericTask(e.taskName));

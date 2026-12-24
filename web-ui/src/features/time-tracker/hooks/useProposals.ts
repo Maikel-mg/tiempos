@@ -1,7 +1,10 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { proposalConfig } from '@/config/stores';
-import { extractProposalsFromLocal } from '@/domain/proposals/extract-local-proposals';
+import {
+  DEFAULT_PROPOSAL_THRESHOLD_HOURS,
+  extractProposalsFromLocal,
+} from '@/domain/proposals/extract-local-proposals';
 import type { TaskProposal } from '@/domain/proposals/task-proposal';
 import type { TimeEntry } from '../types';
 
@@ -10,6 +13,10 @@ export interface UseProposalsParams {
   entries: TimeEntry[];
   /** Persiste los cambios de cada Registro reasignado. */
   updateEntry: (id: string, data: Partial<TimeEntry>) => Promise<TimeEntry | null>;
+}
+
+function thresholdOf(config: { thresholdHours?: number } | null): number {
+  return config?.thresholdHours ?? DEFAULT_PROPOSAL_THRESHOLD_HOURS;
 }
 
 /**
@@ -21,6 +28,13 @@ export interface UseProposalsParams {
  */
 export function useProposals({ entries, updateEntry }: UseProposalsParams) {
   const [proposalModalOpen, setProposalModalOpen] = useState(false);
+  const [threshold, setThreshold] = useState(() => thresholdOf(proposalConfig.get()));
+
+  // El umbral se puede cambiar en Configuración sin salir de la pantalla actual.
+  useEffect(
+    () => proposalConfig.subscribe((config) => setThreshold(thresholdOf(config))),
+    [],
+  );
 
   const proposals = useMemo(() => {
     // Solo entradas del mes actual
@@ -36,9 +50,8 @@ export function useProposals({ entries, updateEntry }: UseProposalsParams) {
       return entryDay >= startDay && entryDay <= endDay;
     });
 
-    const threshold = proposalConfig.get()?.thresholdHours ?? 8;
     return extractProposalsFromLocal(monthEntries, threshold);
-  }, [entries]);
+  }, [entries, threshold]);
 
   /**
    * Acepta una propuesta: reasigna las entradas no confirmadas en SQL Server

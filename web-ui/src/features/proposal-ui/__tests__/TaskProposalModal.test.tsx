@@ -125,6 +125,22 @@ describe('TaskProposalModal', () => {
     expect(screen.getByText('No hay propuestas pendientes')).toBeInTheDocument();
   });
 
+  it('shows loading state instead of empty state while entries load', () => {
+    render(
+      <TaskProposalModal
+        open={true}
+        onOpenChange={() => {}}
+        proposals={[]}
+        onAccept={mockOnAccept}
+        config={mockConfig}
+        loading={true}
+      />
+    );
+
+    expect(screen.getByText('Cargando propuestas…')).toBeInTheDocument();
+    expect(screen.queryByText('No hay propuestas pendientes')).not.toBeInTheDocument();
+  });
+
   it('renders table with proposals', () => {
     render(
       <TaskProposalModal

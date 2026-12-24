@@ -1,4 +1,5 @@
 import { defineConfig } from '@/lib/config-storage';
+import { DEFAULT_PROPOSAL_THRESHOLD_HOURS } from '@/domain/proposals/extract-local-proposals';
 
 /**
  * Clase de una excepción de horario (ver ADR 0003): un `festivo` no reparte
@@ -62,7 +63,7 @@ export const uiConfig = defineConfig('ui', {
  * Stores threshold hours for detecting task proposals from generic tasks
  */
 export const proposalConfig = defineConfig('proposal', {
-  thresholdHours: { type: 'number', default: 8 }
+  thresholdHours: { type: 'number', default: DEFAULT_PROPOSAL_THRESHOLD_HOURS }
 });
 
 /**
