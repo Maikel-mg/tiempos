@@ -31,22 +31,6 @@ export function bagBadge(bagId: string): string | null {
   return BAG_BADGES[bagId] ?? null;
 }
 
-/** Letra del tipo original de un día de vacaciones; `null` si era no laborable. */
-export function originalMark(schedule: DaySchedule): string | null {
-  switch (kindOfDay(schedule)) {
-    case 'laborable':
-      return 'L';
-    case 'intensiva':
-      return 'I';
-    case 'especial':
-      return 'E';
-    case 'festivo':
-      return 'F';
-    default:
-      return null;
-  }
-}
-
 export const KIND_LABELS: Record<DayKind, string> = {
   laborable: 'Laborable',
   'no-laborable': 'No laborable',

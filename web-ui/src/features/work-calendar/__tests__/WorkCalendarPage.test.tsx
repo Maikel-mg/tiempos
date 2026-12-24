@@ -368,7 +368,8 @@ describe('WorkCalendarPage', () => {
       expect(getDailyTarget('2025-08-20')).toBe(0);
       expect(cell('2025-08-20').getAttribute('aria-label')).toContain('vacaciones');
       expect(cell('2025-08-20').textContent).toContain('20');
-      expect(cell('2025-08-20').querySelector('[data-bag-hours]')).toHaveTextContent('7');
+      expect(cell('2025-08-20').querySelector('[data-original-hours]')).toHaveTextContent('7');
+      expect(cell('2025-08-20').querySelector('[data-original-mark]')).toBeNull();
     });
 
     it('cada bolsa se distingue con insignia, color y jornada original visible', () => {
@@ -397,12 +398,14 @@ describe('WorkCalendarPage', () => {
       expect(intensivaCell.className).not.toBe(elegirCell.className);
       expect(elegirCell.className).not.toBe(libreCell.className);
 
-      // 2025-08-20 está en jornada intensiva (7 h): la casilla enseña la marca y
-      // las horas originales tachadas, y la bolsa con las horas que cubre.
-      expect(intensivaCell.querySelector('[data-original-mark]')).toHaveTextContent('I');
+      // 2025-08-20 está en jornada intensiva (7 h): un solo badge con la letra de
+      // la bolsa y las horas originales del día tachadas.
+      expect(intensivaCell.querySelector('[data-original-mark]')).toBeNull();
       expect(intensivaCell.querySelector('[data-original-hours]')).toHaveTextContent('7');
       expect(intensivaCell.querySelector('[data-original-hours]')).toHaveClass('line-through');
-      expect(intensivaCell.querySelector('[data-bag-hours]')).toHaveTextContent('7');
+      expect(intensivaCell.querySelector('[data-original-hours]')?.parentElement).toBe(
+        intensivaCell.querySelector('[data-bag-badge]')?.parentElement,
+      );
 
       const aria = intensivaCell.getAttribute('aria-label') ?? '';
       expect(aria).toMatch(/vacaciones/i);
@@ -445,12 +448,12 @@ describe('WorkCalendarPage', () => {
       renderPage();
 
       const festivoCell = cell('2025-08-15');
-      expect(festivoCell.querySelector('[data-original-mark]')).toHaveTextContent('F');
+      expect(festivoCell.querySelector('[data-original-mark]')).toBeNull();
       expect(festivoCell.querySelector('[data-original-hours]')).toBeNull();
-      expect(festivoCell.querySelector('[data-bag-hours]')).toHaveTextContent('8:15');
+      expect(festivoCell.querySelector('[data-bag-badge]')).toHaveTextContent('A');
     });
 
-    it('un día laborable normal muestra la marca L y sus horas originales', () => {
+    it('un día laborable normal muestra sus horas originales junto a la bolsa', () => {
       vacationConfig.set({
         target: TAREA,
         years: {
@@ -463,10 +466,12 @@ describe('WorkCalendarPage', () => {
       renderPage();
 
       const lunes = cell('2025-03-10');
-      expect(lunes.querySelector('[data-original-mark]')).toHaveTextContent('L');
+      expect(lunes.querySelector('[data-original-mark]')).toBeNull();
       expect(lunes.querySelector('[data-original-hours]')).toHaveTextContent('8:15');
       expect(lunes.querySelector('[data-bag-badge]')).toHaveTextContent('D');
-      expect(lunes.querySelector('[data-bag-hours]')).toHaveTextContent('8:15');
+      expect(lunes.querySelector('[data-original-hours]')?.parentElement).toBe(
+        lunes.querySelector('[data-bag-badge]')?.parentElement,
+      );
       expect(lunes.getAttribute('aria-label')).toMatch(/vacaciones.*laborable.*8:15 h.*0 h/i);
     });
 
@@ -485,7 +490,6 @@ describe('WorkCalendarPage', () => {
       const sabado = cell('2025-08-23');
       expect(sabado.querySelector('[data-original-mark]')).toBeNull();
       expect(sabado.querySelector('[data-original-hours]')).toBeNull();
-      expect(sabado.querySelector('[data-bag-hours]')).toHaveTextContent('7');
       expect(sabado.querySelector('[data-bag-badge]')).toHaveTextContent('O');
     });
 

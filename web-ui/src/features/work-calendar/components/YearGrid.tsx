@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils';
 import type { VacationBag } from '@/config/stores';
 import { resolveDay, type DaySchedule, type ScheduleSettings } from '@/features/time-tracker/lib/schedule';
 import { toLocalDateString } from '@/features/time-tracker/lib/localDate';
-import { bagBadge, describeDay, kindOfDay, originalMark, type DayKind } from '../lib/day-labels';
+import { bagBadge, describeDay, kindOfDay, type DayKind } from '../lib/day-labels';
 import {
   formatCellHours,
   formatTotalHours,
@@ -88,8 +88,7 @@ function DayCell({ day, schedule, original, vacation, highlight, onPickDay, onDa
   const apagado = highlight != null && highlight !== kind;
   const resaltado = highlight === kind;
   const badge = vacation ? bagBadge(vacation.id) : null;
-  const mark = vacation && original ? originalMark(original) : null;
-  const originalHours = mark && original && original.hours > 0 ? original.hours : null;
+  const originalHours = vacation && original && original.hours > 0 ? original.hours : null;
 
   const moveFocus = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     const delta = ARROW_DAYS[event.key];
@@ -124,23 +123,13 @@ function DayCell({ day, schedule, original, vacation, highlight, onPickDay, onDa
     >
       <span className={cn(vacation && 'font-semibold')}>{day.day}</span>{' '}
       {vacation ? (
-        <span className="ml-auto flex shrink-0 items-center gap-1.5">
-          {mark && (
-            <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-background/85 px-1 py-0.5 font-semibold leading-none text-foreground ring-1 ring-inset ring-foreground/15">
-              <span data-original-mark>{mark}</span>
-              {originalHours != null && (
-                <span data-original-hours className="font-normal text-foreground/60 line-through">
-                  {formatCellHours(originalHours)}
-                </span>
-              )}
+        <span className={`ml-auto inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-background/90 px-1 py-0.5 font-bold leading-none text-foreground ring-1 ring-inset ${style.ring}`}>
+          {badge && <span data-bag-badge>{badge}</span>}
+          {originalHours != null && (
+            <span data-original-hours className="font-normal text-foreground/60 line-through">
+              {formatCellHours(originalHours)}
             </span>
           )}
-          <span className={`inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded bg-background/90 px-1 py-0.5 font-bold leading-none text-foreground ring-1 ring-inset ${style.ring}`}>
-            {badge && <span data-bag-badge>{badge}</span>}
-            <span data-bag-hours className="font-medium">
-              {formatCellHours(vacation.horasPorDia)}
-            </span>
-          </span>
         </span>
       ) : (
         <span data-target-hours className="ml-auto opacity-70">
