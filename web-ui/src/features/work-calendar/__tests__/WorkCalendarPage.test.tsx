@@ -8,6 +8,7 @@ import { WorkCalendarPage } from '../pages/WorkCalendarPage';
 import { scheduleConfig, vacationConfig } from '@/config/stores';
 import { getDailyTarget } from '@/features/time-tracker/lib/schedule';
 import { timeTrackingService } from '@/features/time-tracker/services/timeTrackingService';
+import { DEFAULT_BAGS } from '../lib/vacations';
 
 vi.mock('sonner', () => ({
   toast: {
@@ -57,6 +58,9 @@ const cell = (date: string) => {
   if (!element) throw new Error(`No hay casilla para ${date}`);
   return element as HTMLElement;
 };
+
+/** Texto visible de la casilla, normalizado a espacios simples. */
+const cellText = (date: string) => cell(date).textContent?.replace(/\s+/g, ' ').trim() ?? '';
 
 describe('WorkCalendarPage', () => {
   beforeEach(() => {
@@ -366,7 +370,140 @@ describe('WorkCalendarPage', () => {
       // El día deja de repartir horas y la casilla lo dice.
       expect(getDailyTarget('2025-08-20')).toBe(0);
       expect(cell('2025-08-20').getAttribute('aria-label')).toContain('vacaciones');
-      expect(cell('2025-08-20').textContent).toBe('20 0');
+      expect(cellText('2025-08-20')).toBe('20 O7');
+    });
+
+    it('cada bolsa se distingue con su insignia y muestra las horas originales', () => {
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: {
+              '2025-08-20': { bagId: 'intensiva' },
+              '2025-08-21': { bagId: 'elegir' },
+              '2025-08-22': { bagId: 'libre' },
+            },
+          },
+        },
+      });
+      renderPage();
+
+      // 2025-08-20..22 están en jornada intensiva (7 h): un solo badge con la letra
+      // de la bolsa y las horas originales del día, sin `0 h` visible.
+      expect(cellText('2025-08-20')).toBe('20 O7');
+      expect(cellText('2025-08-21')).toBe('21 A7');
+      expect(cellText('2025-08-22')).toBe('22 D7');
+
+      const aria = cell('2025-08-20').getAttribute('aria-label') ?? '';
+      expect(aria).toMatch(/vacaciones/i);
+      expect(aria).toMatch(/Jornada intensiva \(obligatorios\)/i);
+      expect(aria).toMatch(/jornada intensiva/i);
+      expect(aria).toMatch(/7 h/i);
+      expect(aria).toMatch(/0 h/i);
+      expect(cell('2025-08-20').getAttribute('title')).toContain('Jornada intensiva (obligatorios)');
+    });
+
+    it('una bolsa desconocida no lleva letra y no pinta un badge vacío en día sin jornada', () => {
+      const otra = { id: 'otra', nombre: 'Otra bolsa', dias: 2, horasPorDia: 8 };
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: [...DEFAULT_BAGS, otra],
+            days: {
+              '2025-08-20': { bagId: 'otra' },
+              '2025-08-23': { bagId: 'otra' },
+            },
+          },
+        },
+      });
+      renderPage();
+
+      // Laborable de origen: solo las horas originales, sin letra de bolsa.
+      expect(cellText('2025-08-20')).toBe('20 7');
+      expect(cell('2025-08-20').getAttribute('aria-label')).toContain('Otra bolsa');
+      // Sábado sin jornada: ni letra ni horas ni badge.
+      expect(cellText('2025-08-23')).toBe('23');
+    });
+
+    it('un festivo de origen no añade horas originales al badge', () => {
+      scheduleConfig.set({ exceptions: [intensiva, asuncion] });
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: { '2025-08-15': { bagId: 'elegir' } },
+          },
+        },
+      });
+      renderPage();
+
+      expect(cellText('2025-08-15')).toBe('15 A');
+      expect(cell('2025-08-15').getAttribute('aria-label')).toMatch(
+        /vacaciones.*A elegir.*festivo.*Asunción de la Virgen.*0 h/i,
+      );
+    });
+
+    it('un día laborable normal muestra sus horas originales junto a la bolsa', () => {
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: { '2025-03-10': { bagId: 'libre' } },
+          },
+        },
+      });
+      renderPage();
+
+      expect(cellText('2025-03-10')).toBe('10 D8:15');
+      expect(cell('2025-03-10').getAttribute('aria-label')).toMatch(
+        /vacaciones.*laborable.*8:15 h.*0 h/i,
+      );
+    });
+
+    it('un fin de semana de vacaciones no añade horas originales al badge', () => {
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: { '2025-08-23': { bagId: 'intensiva' } },
+          },
+        },
+      });
+      renderPage();
+
+      expect(cellText('2025-08-23')).toBe('23 O');
+      expect(cell('2025-08-23').getAttribute('aria-label')).toMatch(
+        /vacaciones.*Jornada intensiva \(obligatorios\).*no laborable.*0 h/i,
+      );
+    });
+
+    it('la leyenda conserva una sola entrada de Vacaciones y resalta todas las bolsas', async () => {
+      const user = userEvent.setup();
+      vacationConfig.set({
+        target: TAREA,
+        years: {
+          '2025': {
+            bags: DEFAULT_BAGS,
+            days: {
+              '2025-08-20': { bagId: 'intensiva' },
+              '2025-08-21': { bagId: 'elegir' },
+            },
+          },
+        },
+      });
+      renderPage();
+
+      expect(screen.getAllByRole('button', { name: /^Vacaciones$/ })).toHaveLength(1);
+      await user.click(screen.getByRole('button', { name: /^Vacaciones$/ }));
+
+      expect(cell('2025-08-20')).toHaveClass('ring-2');
+      expect(cell('2025-08-21')).toHaveClass('ring-2');
+      expect(cell('2025-03-10')).toHaveClass('opacity-25');
     });
 
     it('los totales del calendario no cambian y las vacaciones van en su propia fila', async () => {
