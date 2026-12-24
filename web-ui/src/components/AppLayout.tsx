@@ -77,7 +77,7 @@ const settingsNavItems = [
 function ProposalsNavItem() {
   const { proposals, openProposals } = useProposalsContext()
   const count = proposals.length
-  const label = count > 0 ? `Propuestas, ${count} ${count === 1 ? 'pendiente' : 'pendientes'}` : 'Propuestas'
+  const label = `Propuestas, ${count} ${count === 1 ? 'pendiente' : 'pendientes'}`
 
   return (
     <SidebarMenuItem>
@@ -181,8 +181,8 @@ export function AppLayout({ children }: { children: React.ReactNode }) {
                 <SidebarGroup className="mt-auto">
                   <SidebarGroupContent>
                     <SidebarMenu>
-                      {/* Orden del grupo inferior: Propuestas → Vacaciones → Configuración. */}
                       <ProposalsNavItem />
+                      {/* Vacaciones (ítem 3): acceso rápido va aquí, entre Propuestas y Configuración. */}
                       {settingsNavItems.map((item) => (
                         <SidebarMenuItem key={item.url}>
                           <NavLink

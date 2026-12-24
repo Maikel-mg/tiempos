@@ -223,7 +223,7 @@ describe('Propuestas de Tarea globales', () => {
       setupMocks([]);
       renderShell('/projects');
 
-      expect(accessButton()).toHaveAccessibleName('Propuestas');
+      expect(accessButton()).toHaveAccessibleName('Propuestas, 0 pendientes');
 
       await user.click(accessButton());
 
@@ -240,6 +240,23 @@ describe('Propuestas de Tarea globales', () => {
       await user.keyboard('{Enter}');
 
       expect(await screen.findByText('No hay propuestas pendientes')).toBeInTheDocument();
+    });
+
+    it('al cerrar con Escape devuelve el foco al acceso que lo abrió', async () => {
+      const user = userEvent.setup();
+      setupMocks([]);
+      renderShell('/projects');
+
+      accessButton().focus();
+      await user.keyboard('{Enter}');
+      await screen.findByText('No hay propuestas pendientes');
+
+      await user.keyboard('{Escape}');
+
+      await waitFor(() => {
+        expect(screen.queryByText('No hay propuestas pendientes')).not.toBeInTheDocument();
+        expect(accessButton()).toHaveFocus();
+      });
     });
 
     it('con la barra colapsada mantiene el badge y el nombre accesible', () => {
@@ -285,7 +302,7 @@ describe('Propuestas de Tarea globales', () => {
       ]);
       renderShell();
 
-      expect(accessButton()).toHaveAccessibleName('Propuestas');
+      expect(accessButton()).toHaveAccessibleName('Propuestas, 0 pendientes');
 
       await user.click(accessButton());
 
@@ -305,7 +322,7 @@ describe('Propuestas de Tarea globales', () => {
       proposalConfig.set({ thresholdHours: 20 });
 
       await waitFor(() => {
-        expect(accessButton()).toHaveAccessibleName('Propuestas');
+        expect(accessButton()).toHaveAccessibleName('Propuestas, 0 pendientes');
       });
     });
   });
@@ -361,7 +378,7 @@ describe('Propuestas de Tarea globales', () => {
       await user.click(screen.getByText('Select'));
 
       await waitFor(() => {
-        expect(accessButton()).toHaveAccessibleName('Propuestas');
+        expect(accessButton()).toHaveAccessibleName('Propuestas, 0 pendientes');
       });
       expect(screen.getByText('No hay propuestas pendientes')).toBeInTheDocument();
       // La lista de Mi TimeTracker refleja la reasignación sin recargar.
