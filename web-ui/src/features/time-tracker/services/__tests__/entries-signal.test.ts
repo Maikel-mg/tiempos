@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, afterEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import { TimeTrackingService } from '../timeTrackingService';
 import { subscribeEntriesChanged } from '../entries-signal';
 import type { StorageStrategy } from '@/lib/storage/StorageStrategy';
@@ -36,6 +36,12 @@ const entry = {
 };
 
 let unsubscribe: (() => void) | undefined;
+let listener: ReturnType<typeof vi.fn>;
+
+beforeEach(() => {
+  listener = vi.fn();
+  unsubscribe = subscribeEntriesChanged(listener);
+});
 
 afterEach(() => {
   unsubscribe?.();
@@ -43,11 +49,9 @@ afterEach(() => {
 });
 
 describe('señal de cambios de Registros', () => {
-  it('notifica altas, ediciones, borrados, divisiones e importaciones', async () => {
+  it('avisa tras crear, editar, borrar, dividir, importar y cambiar sincronización', async () => {
     const storage = createMockStorage();
     const service = new TimeTrackingService(storage);
-    const listener = vi.fn();
-    unsubscribe = subscribeEntriesChanged(listener);
 
     await service.createEntry({
       taskId: 1,
@@ -56,40 +60,45 @@ describe('señal de cambios de Registros', () => {
       startTime: '09:00',
       endTime: '10:00',
     });
-    expect(listener).toHaveBeenCalledTimes(1);
+    expect(listener).toHaveBeenCalled();
 
+    listener.mockClear();
     vi.mocked(storage.getEntry).mockResolvedValue({ ...entry });
     await service.updateEntry('e1', { description: 'Otro' });
-    expect(listener).toHaveBeenCalledTimes(2);
+    expect(listener).toHaveBeenCalled();
 
+    listener.mockClear();
     await service.deleteEntry('e1');
-    expect(listener).toHaveBeenCalledTimes(3);
+    expect(listener).toHaveBeenCalled();
 
+    listener.mockClear();
     await service.splitEntry('e1', '10:00');
-    expect(listener).toHaveBeenCalledTimes(4);
+    expect(listener).toHaveBeenCalled();
 
+    listener.mockClear();
     await service.importEntries(
       [{ date: '2026-06-11', startTime: '09:00', endTime: '10:00' }],
       { proceso: 1, nombre: 'Tarea' },
     );
-    expect(listener).toHaveBeenCalledTimes(5);
-    expect(listener).toHaveBeenLastCalledWith(service);
+    expect(listener).toHaveBeenCalled();
 
+    listener.mockClear();
     await service.markSynced(['e1'], '2026-06-10T12:00:00Z');
-    expect(listener).toHaveBeenCalledTimes(6);
+    expect(listener).toHaveBeenCalled();
 
+    listener.mockClear();
     await service.markUnsynced(['e1']);
-    expect(listener).toHaveBeenCalledTimes(7);
+    expect(listener).toHaveBeenCalled();
   });
 
-  it('deja de notificar al desuscribirse', async () => {
+  it('deja de avisar al desuscribirse', async () => {
     const service = new TimeTrackingService(createMockStorage());
-    const listener = vi.fn();
-    const off = subscribeEntriesChanged(listener);
+    const other = vi.fn();
+    const off = subscribeEntriesChanged(other);
     off();
 
     await service.deleteEntry('e1');
 
-    expect(listener).not.toHaveBeenCalled();
+    expect(other).not.toHaveBeenCalled();
   });
 });

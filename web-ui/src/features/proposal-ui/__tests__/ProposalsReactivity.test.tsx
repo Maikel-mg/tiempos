@@ -34,7 +34,7 @@ function Status() {
             taskName: GENERIC_TASK,
             date: currentMonthDate(5),
             startTime: '09:00',
-            endTime: '12:00',
+            endTime: '18:00',
             description: DESCRIPTION,
           })
         }
@@ -128,7 +128,7 @@ describe('Propuestas globales reactivas a los Registros locales', () => {
     });
   });
 
-  it('una escritura propia no se recarga ni duplica', async () => {
+  it('una escritura propia actualiza la lista una sola vez y avisa a las demás capas', async () => {
     const user = userEvent.setup();
     renderProviders();
 
@@ -136,6 +136,34 @@ describe('Propuestas globales reactivas a los Registros locales', () => {
 
     await waitFor(() => {
       expect(screen.getByTestId('entry-count')).toHaveTextContent('1');
+      expect(screen.getByTestId('proposal-count')).toHaveTextContent('1');
+    });
+  });
+
+  it('una marca de vacaciones (alta y borrado con recoverable) refresca el estado', async () => {
+    renderProviders();
+
+    await act(async () => {
+      await timeTrackingService.createEntry({
+        taskId: 200,
+        taskName: 'Vacaciones',
+        date: currentMonthDate(5),
+        startTime: '09:00',
+        endTime: '16:15',
+        description: 'Vacaciones · A elegir',
+        recoverable: true,
+      });
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('entry-count')).toHaveTextContent('1');
+    });
+
+    const entries = await timeTrackingService.getEntries();
+    await act(async () => {
+      await timeTrackingService.deleteEntry(entries[0].id);
+    });
+    await waitFor(() => {
+      expect(screen.getByTestId('entry-count')).toHaveTextContent('0');
     });
   });
 

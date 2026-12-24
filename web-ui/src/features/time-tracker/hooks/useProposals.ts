@@ -1,7 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { proposalConfig } from '@/config/stores';
-import { extractProposalsFromLocal } from '@/domain/proposals/extract-local-proposals';
+import {
+  DEFAULT_PROPOSAL_THRESHOLD_HOURS,
+  extractProposalsFromLocal,
+} from '@/domain/proposals/extract-local-proposals';
 import type { TaskProposal } from '@/domain/proposals/task-proposal';
 import type { TimeEntry } from '../types';
 
@@ -12,10 +15,8 @@ export interface UseProposalsParams {
   updateEntry: (id: string, data: Partial<TimeEntry>) => Promise<TimeEntry | null>;
 }
 
-const DEFAULT_THRESHOLD_HOURS = 8;
-
 function thresholdOf(config: { thresholdHours?: number } | null): number {
-  return config?.thresholdHours ?? DEFAULT_THRESHOLD_HOURS;
+  return config?.thresholdHours ?? DEFAULT_PROPOSAL_THRESHOLD_HOURS;
 }
 
 /**

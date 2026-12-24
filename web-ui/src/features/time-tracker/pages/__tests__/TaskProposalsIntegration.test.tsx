@@ -16,7 +16,7 @@ Element.prototype.hasPointerCapture = vi.fn(() => false);
 
 // Registrar de cambios de Registros compartido por todas las instancias del hook.
 const store = vi.hoisted(() => {
-  const state = { entries: [] as TimeEntry[], listeners: new Set<() => void>() };
+  const state = { entries: [] as TimeEntry[], loading: false, listeners: new Set<() => void>() };
   return {
     state,
     subscribe: (listener: () => void) => {
@@ -50,7 +50,7 @@ vi.mock('../../hooks/useTimeEntries', async () => {
       const entries = React.useSyncExternalStore(store.subscribe, store.getSnapshot, store.getSnapshot);
       return {
         entries,
-        loading: false,
+        loading: store.state.loading,
         createEntry: vi.fn(),
         updateEntry: store.updateEntry,
         deleteEntry: vi.fn(),
@@ -179,6 +179,7 @@ function setupMocks(entries: TimeEntry[]) {
     updateTask: vi.fn(),
   });
   store.state.entries = entries;
+  store.state.loading = false;
   store.state.listeners.clear();
 }
 
@@ -229,6 +230,20 @@ describe('Propuestas de Tarea globales', () => {
 
       expect(await screen.findByText('No hay propuestas pendientes')).toBeInTheDocument();
       expect(screen.getByTestId('location')).toHaveTextContent('/projects');
+    });
+
+    it('mientras cargan los Registros anuncia solo «Propuestas» y el modal no finge estar vacío', async () => {
+      const user = userEvent.setup();
+      setupMocks([]);
+      store.state.loading = true;
+      renderShell('/projects');
+
+      expect(accessButton()).toHaveAccessibleName('Propuestas');
+
+      await user.click(accessButton());
+
+      expect(await screen.findByText('Cargando propuestas…')).toBeInTheDocument();
+      expect(screen.queryByText('No hay propuestas pendientes')).not.toBeInTheDocument();
     });
 
     it('se activa con teclado', async () => {
