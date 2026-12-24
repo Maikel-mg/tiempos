@@ -7,6 +7,7 @@ import { TaskProposalModal } from './components/TaskProposalModal';
 
 interface ProposalsContextValue {
   proposals: TaskProposal[];
+  loading: boolean;
   openProposals: () => void;
 }
 
@@ -18,7 +19,7 @@ const ProposalsContext = createContext<ProposalsContextValue | null>(null);
  * del umbral configurado, y se mantiene reactiva a la señal de cambios.
  */
 export function ProposalsProvider({ children }: { children: ReactNode }) {
-  const { entries, updateEntry } = useTimeEntries();
+  const { entries, updateEntry, loading } = useTimeEntries();
   const { proposalModalOpen, setProposalModalOpen, proposals, handleAcceptProposal } =
     useProposals({ entries, updateEntry });
 
@@ -35,16 +36,19 @@ export function ProposalsProvider({ children }: { children: ReactNode }) {
     const opener = openerRef.current;
     if (!opener) return;
     openerRef.current = null;
-    // Si el control que abrió ya no está en el documento (p. ej. la paleta), no se fuerza.
+    // Si el control que abrió ya no está en el documento (p. ej. la paleta),
+    // el foco vuelve al acceso persistente de Propuestas.
     if (opener.isConnected) opener.focus();
+    else document.querySelector<HTMLElement>('[data-proposals-access]')?.focus();
   }, [proposalModalOpen]);
 
   const value = useMemo<ProposalsContextValue>(
     () => ({
       proposals,
+      loading,
       openProposals,
     }),
-    [proposals, openProposals],
+    [proposals, loading, openProposals],
   );
 
   const [wizard, setWizard] = useState(() => wizardConfig.get());
@@ -60,6 +64,7 @@ export function ProposalsProvider({ children }: { children: ReactNode }) {
         onOpenChange={setProposalModalOpen}
         proposals={proposals}
         onAccept={handleAcceptProposal}
+        loading={loading}
         config={{
           usuario: wizard?.usuario ?? '',
           fase: wizard?.fase ?? '',

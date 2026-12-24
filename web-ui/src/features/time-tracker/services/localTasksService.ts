@@ -3,6 +3,10 @@ import { dbConfig } from '@/config/stores';
 import { indexedDBStorage } from '@/lib/storage/IndexedDBStorage';
 import type { CreateProcessDTO } from '@/features/process-management/types';
 import type { LocalProcess, Proceso } from '../types';
+import { notifyEntriesChanged } from './entries-signal';
+
+/** Origen de los avisos de cambios hechos al reapuntar Registros. */
+const NOTIFY_SOURCE = {};
 
 /** Mismo departamento por defecto que usa el alta de procesos en el backend. */
 const MY_DEPARTMENT_ID = 5;
@@ -131,6 +135,7 @@ export async function materializeLocalTask(
   };
 
   const movidos = await indexedDBStorage.remapTaskId(local.proceso, real);
+  if (movidos > 0) notifyEntriesChanged(NOTIFY_SOURCE);
   await indexedDBStorage.upsertProceso(real);
   await indexedDBStorage.deleteLocalProcess(local.proceso);
 

@@ -25,6 +25,7 @@ import {
 } from "lucide-react"
 import { ThemeToggle } from "@/components/ThemeToggle"
 import { uiConfig } from "@/config/stores"
+import { cn } from "@/lib/utils"
 import { CommandPaletteProvider } from "@/components/CommandPaletteContext"
 import { CommandActionsProvider } from "@/components/CommandActionsContext"
 import { CommandPalette } from "@/components/CommandPalette"
@@ -75,9 +76,11 @@ const settingsNavItems = [
 ]
 
 function ProposalsNavItem() {
-  const { proposals, openProposals } = useProposalsContext()
+  const { proposals, loading, openProposals } = useProposalsContext()
   const count = proposals.length
-  const label = `Propuestas, ${count} ${count === 1 ? 'pendiente' : 'pendientes'}`
+  const label = loading
+    ? 'Propuestas, cargando'
+    : `Propuestas, ${count} ${count === 1 ? 'pendiente' : 'pendientes'}`
 
   return (
     <SidebarMenuItem>
@@ -85,11 +88,12 @@ function ProposalsNavItem() {
         onClick={openProposals}
         tooltip="Propuestas"
         aria-label={label}
-        className={count === 0 ? 'opacity-60' : undefined}
+        data-proposals-access="true"
+        className={cn('relative', !loading && count === 0 && 'opacity-60')}
       >
         <Lightbulb />
         <span>Propuestas</span>
-        {count > 0 && (
+        {!loading && count > 0 && (
           <span
             aria-hidden="true"
             className="ml-auto rounded-full bg-amber-500 px-1.5 text-[10px] font-semibold leading-4 text-white group-data-[collapsible=icon]:absolute group-data-[collapsible=icon]:right-0.5 group-data-[collapsible=icon]:top-0.5 group-data-[collapsible=icon]:ml-0 group-data-[collapsible=icon]:px-1 group-data-[collapsible=icon]:text-[9px]"

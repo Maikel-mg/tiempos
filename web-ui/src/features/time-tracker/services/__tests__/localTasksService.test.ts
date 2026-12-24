@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { deleteLocalTask, materializeLocalTask, saveLocalTask, toProceso } from '../localTasksService';
 import type { LocalProcess } from '../../types';
+import { subscribeEntriesChanged } from '../entries-signal';
 
 const { mockStorage, mockPost, mockDbGet } = vi.hoisted(() => ({
   mockStorage: {
@@ -70,6 +71,22 @@ describe('localTasksService', () => {
     );
     expect(mockStorage.deleteLocalProcess).toHaveBeenCalledWith(-1);
     expect(result).toEqual({ movidos: 2 });
+  });
+
+  it('materializeLocalTask avisa del cambio de Registros cuando reapunta alguno', async () => {
+    mockStorage.getLocalProcesses.mockResolvedValue([local()]);
+    mockPost.mockResolvedValue({ success: true, data: { success: true, resultado: '4242' } });
+    mockStorage.remapTaskId.mockResolvedValue(2);
+    const listener = vi.fn();
+    const off = subscribeEntriesChanged(listener);
+
+    try {
+      await materializeLocalTask(-1, { fase: 'DES' });
+    } finally {
+      off();
+    }
+
+    expect(listener).toHaveBeenCalledTimes(1);
   });
 
   it('materializeLocalTask usa las fechas corregidas en el diálogo', async () => {

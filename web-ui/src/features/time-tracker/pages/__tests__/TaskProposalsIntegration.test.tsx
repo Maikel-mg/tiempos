@@ -425,6 +425,11 @@ describe('Propuestas de Tarea globales', () => {
         expect(screen.getByText('Seleccionar ID de Tarea')).toBeInTheDocument();
       });
       expect(screen.queryByPlaceholderText('Buscar acciones o páginas...')).not.toBeInTheDocument();
+
+      await user.keyboard('{Escape}');
+      await waitFor(() => {
+        expect(accessButton()).toHaveFocus();
+      });
     });
   });
 });

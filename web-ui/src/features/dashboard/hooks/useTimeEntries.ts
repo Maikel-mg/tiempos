@@ -1,7 +1,9 @@
-import { useQuery } from '@tanstack/react-query';
+import { useEffect } from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { indexedDBStorage } from '@/lib/storage/IndexedDBStorage';
 import type { TimeEntry as TrackerTimeEntry } from '@/features/time-tracker/types';
 import type { TimeEntry } from '@/lib/types';
+import { subscribeEntriesChanged } from '@/features/time-tracker/services/entries-signal';
 
 export interface UseTimeEntriesParams {
   startDate: string;
@@ -32,6 +34,17 @@ function toDashboardEntry(entry: TrackerTimeEntry): TimeEntry {
 }
 
 export function useTimeEntries(params: UseTimeEntriesParams) {
+  const queryClient = useQueryClient();
+
+  // Cualquier alta, edición, borrado, división o sincronización refresca la vista.
+  useEffect(
+    () =>
+      subscribeEntriesChanged(() => {
+        void queryClient.invalidateQueries({ queryKey: ['local-time-entries'] });
+      }),
+    [queryClient],
+  );
+
   return useQuery<DashboardTimeEntriesResponse, Error>({
     queryKey: ['local-time-entries', params.startDate, params.endDate],
     queryFn: async () => {
