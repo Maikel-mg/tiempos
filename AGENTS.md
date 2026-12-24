@@ -57,6 +57,7 @@ web-ui/            Frontend React (temporizador interno, dashboard, proyectos, s
 - TypeScript estricto (`strict: true`)
 - Backend usa `tsx` para desarrollo, compila a `dist/` para producción
 - **Ver [WEB_ARCHITECTURE.md](./WEB_ARCHITECTURE.md) para estándares de desarrollo frontend**
+- **Cambios visuales**: compruébalos renderizados con captura en navegador (en Orca, skill `orca-cli`) antes de cerrar; ver [Verificación visual](./WEB_ARCHITECTURE.md#verificación-visual)
 
 ### SQL Server — Fechas y lenguaje de sesión (CRÍTICO)
 

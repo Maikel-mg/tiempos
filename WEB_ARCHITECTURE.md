@@ -174,6 +174,19 @@ export function useMiMutation() {
 
 ---
 
+## Verificación visual
+
+Un cambio que afecta a cómo se ve o se interactúa con la UI no está terminado hasta comprobarlo renderizado en el navegador; los tests de jsdom no miden tamaños, contraste ni desbordes.
+
+1. Levanta el frontend con `npm run web` (puerto 5173).
+2. Abre la pantalla afectada, con datos representativos y en tema claro y oscuro si aplica.
+3. Haz una captura y revísala antes de cerrar: tamaño, contraste, espaciado, alineación, desbordes y estados.
+4. En Orca, usa el navegador integrado (skill `orca-cli`); si no, cualquier navegador.
+
+**Criterio de terminado:** la pantalla se ha visto renderizada y la captura confirma que el resultado se lee y cabe; no vale «no verificado en navegador».
+
+---
+
 ## Flujo para crear una nueva feature
 
 1. **Tipos** — Definir interfaces en `lib/types.ts` o `features/[name]/types.ts`
@@ -181,7 +194,7 @@ export function useMiMutation() {
 3. **Hooks** — Crear hook que orqueste la lógica y use React Query
 4. **Componentes** — Construir UI siguiendo la estructura modular
 5. **Integración** — Componer en la página correspondiente
-6. **Verificación** — Comprobar que el código compila sin errores
+6. **Verificación** — El código compila, pasa lint/tests y, si cambia la UI, se ha comprobado en navegador (ver [Verificación visual](#verificación-visual))
 
 ---
 

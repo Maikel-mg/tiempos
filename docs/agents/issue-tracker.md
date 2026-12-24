@@ -20,3 +20,12 @@ Create a GitHub issue.
 ## When a skill says "fetch the relevant ticket"
 
 Run `gh issue view <number> --comments`.
+
+## Changes during implementation
+
+If the user changes requirements or design while work is in progress, update the issue body and acceptance criteria first (`gh issue edit <number> --body-file ...`), then continue. Close the issue only when the body matches what was built.
+
+## Closing work
+
+- **Issue**: `gh issue close <number> --comment "..."` with the final branch/commit and checks run. If it is already closed, add the final comment instead of reopening it.
+- **Branch**: unless the user asks for a push or PR, integrate locally into `develop` and delete the feature branch: `git switch develop && git merge --no-ff <branch> && git branch -d <branch>`. Do not push unless asked.

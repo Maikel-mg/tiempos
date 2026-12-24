@@ -88,9 +88,14 @@ inventario exhaustivo. Rutas relativas a la raíz del repo.
 | Propuestas de tarea (UI) | `web-ui/src/features/proposal-ui/components/TaskProposalCard.tsx` |
 | Propuestas de tarea (dominio) | `web-ui/src/domain/proposals/extract-local-proposals.ts` |
 | Test de conexión a BD | `web-ui/src/features/db-connection/mutations/useTestDbConnection.ts` |
-| Pantalla del Calendario laboral: rejilla anual, alta por día, tramos y carga por CSV | `web-ui/src/features/work-calendar/pages/WorkCalendarPage.tsx`, `lib/year-grid.ts`, `lib/csv-exceptions.ts`, `lib/calendar-exceptions.ts` |
+| Pantalla del Calendario laboral: rejilla anual, alta por día, tramos y carga por CSV | `web-ui/src/features/work-calendar/pages/WorkCalendarPage.tsx`, `lib/csv-exceptions.ts`, `lib/calendar-exceptions.ts` |
+| Rejilla anual: meses, jornada de cada fecha y composición de filas | `web-ui/src/features/work-calendar/components/YearGrid.tsx` |
+| Casilla de la rejilla: estilos por tipo y bolsa, badge de vacaciones, foco y atajos | `web-ui/src/features/work-calendar/components/DayCell.tsx` |
+| Pie de la rejilla anual: días y horas por mes y total del año | `web-ui/src/features/work-calendar/components/YearGridTotals.tsx`, `lib/year-grid.ts` (`totalsOf`) |
+| Etiquetas accesibles y tipo de día de la casilla | `web-ui/src/features/work-calendar/lib/day-labels.ts` |
+| Menú de un día del calendario: festivo, jornada especial, vacaciones o quitarlas | `web-ui/src/features/work-calendar/components/DayDialog.tsx` |
+| Alta de excepciones por tramo y carga por CSV | `web-ui/src/features/work-calendar/components/RangeDialog.tsx`, `components/PasteCsvDialog.tsx` |
 | Panel de vacaciones: bolsas del año, días consumidos y tarea donde se imputan (Configuración) | `web-ui/src/features/work-calendar/components/VacationsCard.tsx` |
-| Pie de la rejilla anual: días y horas por mes y total del año | `web-ui/src/features/work-calendar/components/YearGrid.tsx`, `lib/year-grid.ts` (`totalsOf`) |
 
 ## Frontend — infraestructura
 
